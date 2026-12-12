@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
-const counts = [];
-for (const item of episodeCatalog) counts[item.season - 1] = (counts[item.season - 1] || 0) + 1;
+const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog);
+const {counts, byId: episodeById, id: episodeId, key} = catalog;
 const settingsKey = 'mentalist-personal-v1';
 const historyKey = 'mentalist-history-v2';
 const saved = readLocal(settingsKey);
@@ -9,7 +9,6 @@ const previousView = readPlaybackMemory().last;
 if (previousView && !viewing[episodeId(previousView.season, previousView.episode)]) {
   viewing[episodeId(previousView.season, previousView.episode)] = previousView;
 }
-const episodeById = new Map(episodeCatalog.map(item => [episodeId(item.season,item.episode),item]));
 let current = episodeById.get(episodeId(saved.season,saved.episode)) || episodeCatalog[0];
 let catalogSeason = current.season;
 let page = 'home';
@@ -38,8 +37,6 @@ function readLocal(key) {
 function writeLocal(key,value) {
   try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
 }
-function episodeId(season,episode) { return season + ':' + episode; }
-function key(item) { return episodeId(item.season,item.episode); }
 function episodePath(item) { return mentalistPages.path(item.season,item.episode); }
 function persist() {
   writeLocal(settingsKey,{...saved,...preferences,season:current.season,episode:current.episode});
@@ -71,33 +68,13 @@ function make(tag, className, content) {
   if (content !== undefined) element.textContent = content;
   return element;
 }
-function chooseRoute() {
-  const hash = location.hash.slice(1);
-  if (!hash || hash === 'content') {
-    const pathname = location.pathname.replace(/\/index\.html$/,'/');
-    const seasonPath = /^\/mentalist\/season\/(\d+)(?:\/episode\/(\d+))?\/?$/.exec(pathname);
-    if (seasonPath) {
-      const [,season,oldEpisode] = seasonPath;
-      const episode = oldEpisode || new URLSearchParams(location.search).get('episode');
-      const item = episode && episodeById.get(episodeId(season,episode));
-      if (item) return {page:'watch',item};
-      if (counts[Number(season) - 1]) return {page:'catalog',season:Number(season)};
-    }
-    if (/^\/mentalist\/?$/.test(pathname)) return {page:'catalog',season:0};
-  }
-  const match = /^watch\/(\d+)\/(\d+)$/.exec(hash);
-  const start = /^s(\d+)e(\d+)$/.exec(platform.start || '');
-  const route = match || (hash.startsWith('tgWebApp') || !hash ? start : null);
-  const item = route && episodeById.get(episodeId(route[1],route[2]));
-  return { page:item || hash === 'watch' ? 'watch' : ['catalog','settings'].includes(hash) ? hash : 'home', item };
-}
 const homeMetadata = {
   title:'Менталист — сезоны и эпизоды | Konfoly',
   description:'Konfoly — каталог сериала «Менталист» (The Mentalist, 2008–2015). Все 7 сезонов и 151 эпизод с описаниями, оценками и сохранением прогресса просмотра.'
 };
 function route() {
   browserAddress = location.href;
-  const next = chooseRoute();
+  const next = chooseRoute(location, platform.start, catalog);
   const switchedPage = next.page !== page;
   const changedEpisode = next.item && key(next.item) !== key(current);
   if (next.page !== page || changedEpisode) clearMedia();
@@ -137,10 +114,7 @@ function route() {
   window.scrollTo(0,0);
 }
 function navigate(path) {
-  const url = new URL(path,location.origin);
-  for (const [key,value] of new URLSearchParams(location.search)) {
-    if (key !== 'episode') url.searchParams.append(key,value);
-  }
+  const url = navigationUrl(path, location);
   if (url.href === location.href) return false;
   history.pushState(null,'',url);
   route();
@@ -174,14 +148,7 @@ $('continue-button').onclick = continueViewing;
 $('watch-continue').onclick = continueViewing;
 $('catalog-continue').onclick = continueViewing;
 function classification(item) {
-  const base = importanceCatalog[key(item)];
-  const override = preferences.importance[key(item)];
-  return {
-    importance:override || base?.importance || 'unconfirmed',
-    importanceReason:base?.importanceReason,
-    source:base?.source,
-    confidence:override ? 'manual' : base?.confidence || 'unknown'
-  };
+  return catalog.classify(item, preferences.importance);
 }
 function renderCatalog() {
   $('catalog-title').textContent = mentalistPages.metadata(catalogSeason).heading;
@@ -209,25 +176,13 @@ function renderCatalog() {
   renderSeasonRatings(catalogSeason);
   $('toggle-important').setAttribute('aria-pressed',preferences.hideImportance);
   $('toggle-important').textContent = preferences.hideImportance ? 'Показать пометки' : 'Скрыть пометки';
-  const normalizeSearch = value => String(value).toLocaleLowerCase('ru-RU').replaceAll('ё','е');
-  const search = normalizeSearch($('search').value.trim());
   const importantOnly = $('important-filter').checked;
   const unwatchedOnly = $('unwatched-filter').checked;
-  const code = search.match(/^s(\d+)\s*e(\d+)$|^(\d+)\s*[xх×:]\s*(\d+)$/);
-  const number = search.match(/^(?:серия\s*)?(\d+)$/);
-  const matches = episodeCatalog.filter(item => {
-    if (unwatchedOnly && historyFor(item).completed) return false;
-    if (importantOnly && !['key','important'].includes(classification(item).importance)) return false;
-    if (!search) return true;
-    if (code) return item.season === Number(code[1] || code[3]) &&
-      item.episode === Number(code[2] || code[4]);
-    if (number) return item.episode === Number(number[1]);
-    const title = visibleTitle(item);
-    return [title,title && item.title,item.description].some(value =>
-      value && normalizeSearch(value).includes(search));
+  const {rows, otherCount, total} = catalog.search({
+    query: $('search').value, season: catalogSeason, importantOnly, unwatchedOnly,
+    spoilers: preferences.spoilers, history: viewing, overrides: preferences.importance
   });
-  const rows = catalogSeason ? matches.filter(item => item.season === catalogSeason) : matches;
-  $('results').textContent = rows.length + ' из ' + (counts[catalogSeason-1] || episodeCatalog.length);
+  $('results').textContent = rows.length + ' из ' + total;
   if (rows.length) {
     $('episodes').replaceChildren(...rows.map(episodeCard));
     return;
@@ -236,8 +191,8 @@ function renderCatalog() {
   const empty = make('section','empty catalog-empty');
   const actions = make('div','catalog-recovery');
   let hint = 'Попробуй другое название или номер серии, например S02E03.';
-  if (matches.length) {
-    hint = 'Совпадения в других сезонах: ' + matches.length + '.';
+  if (otherCount) {
+    hint = 'Совпадения в других сезонах: ' + otherCount + '.';
     const all = make('a','filled','Искать во всех сезонах');
     all.href = mentalistPages.path(0);
     all.dataset.localRoute = '';
@@ -245,7 +200,7 @@ function renderCatalog() {
   } else if (importantOnly || unwatchedOnly) {
     hint = 'Сними один из фильтров или сбрось их вместе с поиском.';
   }
-  const reset = make('button',matches.length ? 'tonal' : 'filled',
+  const reset = make('button',otherCount ? 'tonal' : 'filled',
     importantOnly || unwatchedOnly ? 'Сбросить поиск и фильтры' : 'Очистить поиск');
   reset.onclick = () => {
     $('important-filter').checked = $('unwatched-filter').checked = false;
@@ -258,8 +213,7 @@ function renderCatalog() {
   $('episodes').replaceChildren(empty);
 }
 function visibleTitle(item) {
-  if (!preferences.spoilers && key(item) === '6:8') return '';
-  return episodeTitlesRu[item.season - 1]?.[item.episode - 1] || item.title;
+  return catalog.visibleTitle(item, preferences.spoilers);
 }
 function episodeCard(item) {
   const card = make('article','episode-card');
