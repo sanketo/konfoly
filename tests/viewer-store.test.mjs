@@ -13,15 +13,18 @@ const sample = {season:3, episode:23, time:765, duration:3000, updatedAt:50, sou
 
 function fixture(last, settings = {}) {
   const local = new Map([['mentalist-personal-v1',settings]]);
-  const sent = [];
-  const store = createViewerStore({
-    catalog, episodes, providers:[{id:'native'},{id:'file'}], rates:[1,1.5],
-    read: key => structuredClone(local.get(key) || {}),
-    write: (key,value) => local.set(key,structuredClone(value)),
-    readLast: () => last, writeLast: value => { last = value; },
-    onSave: value => sent.push(value)
-  });
-  return {store, local, sent};
+  function open() {
+    const sent = [];
+    const store = createViewerStore({
+      catalog, episodes, providers:[{id:'native'},{id:'file'}], rates:[1,1.5],
+      read: key => structuredClone(local.get(key) || {}),
+      write: (key,value) => local.set(key,structuredClone(value)),
+      readLast: () => last, writeLast: value => { last = value; },
+      onSave: value => sent.push(value)
+    });
+    return {store, local, sent};
+  }
+  return {...open(), open};
 }
 
 test('invalid preferences fall back and unrelated saved keys survive', () => {
@@ -74,6 +77,47 @@ test('remote updates are ordered, ignore unknown episodes and do not echo', () =
   assert.equal(store.latestView().time,900);
   assert.equal(store.historyFor(sample).time,900);
   assert.equal(sent.length,0);
+});
+
+test('Telegram sync preserves progress persisted by another tab', async () => {
+  const {store, local, sent, open} = fixture(null);
+  const other = open().store;
+  const first = {...sample, season:1, episode:1, time:420, updatedAt:200};
+  const second = {...first, episode:2, time:210, updatedAt:220};
+  other.saveViewing(first);
+  other.saveViewing(second);
+
+  const history = store.viewing;
+  const name = 'mentalist_episode_1_1';
+  let remote = {...first,time:60,updatedAt:150};
+  let uploads = 0;
+  const sync = createTelegramSync({
+    getKeys: done => done(null,[name]),
+    getItems: (_,done) => done(null,{[name]:JSON.stringify(remote)}),
+    setItem: (_,__,done) => { uploads++; done(null,true); }
+  },{onMerge:store.merge,onStatus(){}});
+  await sync.pull();
+  remote = {...first,time:75};
+  await sync.pull();
+  assert.equal(store.viewing,history);
+  assert.equal(store.historyFor(first).time,420);
+  assert.equal(store.historyFor(second).time,210);
+  assert.equal(local.get('mentalist-history-v2')['1:2'].time,210);
+  assert.equal(store.latestView(),null);
+
+  remote = {...first,time:500,updatedAt:250};
+  await sync.pull();
+  await sync.flush();
+  assert.equal(store.historyFor(first).time,500);
+  assert.equal(store.latestView().time,500);
+  assert.equal(sent.length,0);
+  assert.equal(uploads,0);
+
+  const third = {...second,episode:3,updatedAt:270};
+  other.saveViewing(third);
+  assert.equal(other.historyFor(first).time,500);
+  assert.equal(other.historyFor(second).time,210);
+  assert.equal(other.historyFor(third).time,210);
 });
 
 test('CloudStorage adapter sanitizes progress and never uploads source URLs', async () => {

@@ -33,9 +33,17 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
   function persist(current) {
     write(settingsKey,{...saved,...preferences,season:current.season,episode:current.episode});
   }
+  function refreshHistory() {
+    // Another tab may have saved since this store was opened.
+    for (const [id, entry] of Object.entries(read(historyKey))) {
+      if (entry && (!viewing[id] || (viewing[id].updatedAt || 0) <= (entry.updatedAt || 0))) {
+        viewing[id] = entry;
+      }
+    }
+  }
   function saveViewing(entry) {
     entry = { ...entry, updatedAt:entry.updatedAt || Date.now() };
-    Object.assign(viewing,read(historyKey));
+    refreshHistory();
     viewing[catalog.key(entry)] = entry;
     write(historyKey,viewing);
     onSave(entry);
@@ -73,15 +81,19 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
   }
 
   function merge(entries) {
-    let last = readLast();
+    refreshHistory();
+    const previousLast = readLast();
+    let last = previousLast;
+    let changed = false;
     for (const entry of entries) {
       const id = catalog.key(entry);
-      if (!catalog.byId.has(id)) continue;
-      if ((viewing[id]?.updatedAt || 0) < entry.updatedAt) viewing[id] = entry;
+      if (!catalog.byId.has(id) || (viewing[id]?.updatedAt || 0) >= entry.updatedAt) continue;
+      viewing[id] = entry;
+      changed = true;
       if (!last || (last.updatedAt || 0) < entry.updatedAt) last = entry;
     }
-    write(historyKey, viewing);
-    if (last) writeLast(last);
+    if (changed) write(historyKey, viewing);
+    if (last !== previousLast) writeLast(last);
   }
 
   return {
