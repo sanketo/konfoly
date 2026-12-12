@@ -1,0 +1,64 @@
+name: Notify IndexNow
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/index.html'
+      - 'index.html'
+      - 'sitemap.txt'
+      - 'd228df2882c89405707d71115b52615c.txt'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify published pages and submit changed URLs
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, subprocess, os, time, urllib.request as http
+          from urllib.parse import urlsplit
+          host = 'konfoly.duckdns.org'
+          base = 'https://' + host + '/'
+          key = 'd228df2882c89405707d71115b52615c'
+          before = os.getenv('BEFORE')
+          changes = None
+          if before and before.strip('0'):
+              changes = set(subprocess.check_output(['git','diff','--name-only',before,'HEAD'], text=True).splitlines())
+          urls = []
+          checks = [key + '.txt']
+          for url in Path('sitemap.txt').read_text().splitlines():
+              if not url.startswith(base) or not url.endswith('/') or '..' in url or urlsplit(url).query:
+                  raise ValueError(url)
+              path = url[len(base):] + 'index.html'
+              if changes is None or path in changes or key + '.txt' in changes:
+                  urls.append(url)
+                  checks.append(path)
+          if not urls:
+              raise SystemExit(0)
+          for attempt in range(20):
+              try:
+                  for path in checks:
+                      with http.urlopen(base + path.removesuffix('index.html'), timeout=12) as response:
+                          if response.read().strip() != Path(path).read_bytes().strip():
+                              raise ValueError(path)
+                  break
+              except (OSError, ValueError):
+                  if attempt == 19:
+                      raise
+                  time.sleep(20)
+          data = json.dumps(dict(host=host, key=key, urlList=urls)).encode()
+          request = http.Request('https://api.indexnow.org/indexnow', data, {'Content-Type':'application/json'})
+          with http.urlopen(request, timeout=30) as response:
+              print(response.status, urls)
+              if response.status not in (200, 202):
+                  raise RuntimeError(response.status)
+          PY
