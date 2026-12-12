@@ -57,13 +57,15 @@ function openPersonalRating(target,opener) {
     writeLocal(storageKey,values);
     $('rating-dialog').close();
     setPersonalRatingButton(opener,target);
+    revealState(opener);
   };
   const slider = $('rating-slider');
   function preview() {
     const score = Number(slider.value);
     $('rating-scale').style.setProperty('--rating-progress',((score - 1) / 9 * 100) + '%');
     slider.setAttribute('aria-valuetext',score + ' из 10');
-    $('rating-current').textContent = score + ' из 10';
+    const digits = Array.from(String(score),digit => make('span','score-digit',digit));
+    $('rating-current').replaceChildren(...digits,' из 10');
   }
   slider.value = Number.isInteger(selected) && selected >= 1 && selected <= 10 ? String(selected) : '5';
   slider.oninput = preview;

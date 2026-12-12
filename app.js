@@ -225,6 +225,8 @@ function episodeCard(item) {
   link.setAttribute('aria-label','Открыть сезон ' + item.season + ', серия ' + item.episode);
   if (key(item) === key(current)) link.setAttribute('aria-current','true');
   const image = make('img','episode-image');
+  image.classList.add('pending');
+  image.onload = () => image.classList.remove('pending');
   image.src = item.image;
   image.alt = '';
   image.loading = 'lazy';
@@ -328,6 +330,7 @@ function updateWatched() {
 $('mark-watched').onclick = () => {
   saveViewing({...historyFor(current),season:current.season,episode:current.episode,completed:!historyFor(current).completed});
   updateWatched();
+  revealState($('mark-watched'));
 };
 const episodeRecaps = {
   '4:11': {
@@ -621,6 +624,7 @@ $('alloha-form').onsubmit = event => {
   event.preventDefault();
   const value = $('alloha-url').value.trim();
   if (!mediaAddress(value,current.season,current.episode)) {
+    shakeField($('alloha-url'));
     $('source-error').textContent = 'Введи действительную HTTPS-ссылку для вставки Alloha.';
     return;
   }
@@ -634,6 +638,7 @@ $('source-form').onsubmit = event => {
   event.preventDefault();
   const url = $('source-url').value.trim();
   if (!mediaAddress(url,current.season,current.episode)) {
+    shakeField($('source-url'));
     $('source-error').textContent = 'Введи действительный HTTPS-адрес.';
     return;
   }
@@ -671,6 +676,8 @@ setSelectValue('theme',preferences.theme);
 $('theme').onchange = event => {preferences.theme=event.target.value;persist();applyTheme()};
 $('theme-toggle').onclick = () => {
   setSelectValue('theme',document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+  if (!reduceMotion.matches) $('theme-toggle').animate(
+    [{rotate:'-180deg',opacity:.35},{rotate:'0deg',opacity:1}],{duration:280,easing:'ease-out'});
   $('theme').onchange({target:$('theme')});
 };
 function applyNewYear() {
@@ -755,3 +762,80 @@ applyTheme();
 applyNewYear();
 renderSeriesRatings();
 route();
+
+// Animate only changes initiated after the initial render.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function revealState(element) {
+  if (reduceMotion.matches || !element.animate) return;
+  element.animate([
+    {opacity:.35,filter:'blur(4px)',translate:'0 4px'},
+    {opacity:1,filter:'blur(0)',translate:'0 0'}
+  ],{duration:230,easing:'ease-out'});
+}
+function shakeField(input) {
+  if (!reduceMotion.matches && input.animate) {
+    input.animate([0,-6,5,-3,2,0].map(x => ({translate:x + 'px 0'})),300);
+  }
+}
+for (const id of ['source-url','alloha-url']) {
+  $(id).addEventListener('invalid', event => shakeField(event.target));
+}
+for (const id of ['source-status','sync-status']) {
+  const status = $(id);
+  new MutationObserver(() => revealState(status)).observe(status,{childList:true});
+}
+let lastSearch = $('search').value;
+$('search').addEventListener('input',event => {
+  if (lastSearch && !event.target.value) revealState(event.target);
+  lastSearch = event.target.value;
+});
+
+const posterFrame = document.querySelector('.hero-poster');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+posterFrame.addEventListener('pointermove',event => {
+  if (reduceMotion.matches || !finePointer.matches || event.pointerType === 'touch') return;
+  const box = posterFrame.getBoundingClientRect();
+  const x = (event.clientX - box.left) / box.width;
+  const y = (event.clientY - box.top) / box.height;
+  posterFrame.style.setProperty('--tilt-x',(0.5-y)*9 + 'deg');
+  posterFrame.style.setProperty('--tilt-y',(x-0.5)*9 + 'deg');
+  posterFrame.style.setProperty('--glint',x*100 + '% ' + y*100 + '%');
+});
+
+// A neutral displacement map leaves the centre intact. Only the rim bends light.
+function installNavLens(nav) {
+  if (!window.ResizeObserver || !window.SVGFEDisplacementMapElement ||
+      !CSS.supports('backdrop-filter','url("#nav-lens")')) return;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width','0');
+  svg.setAttribute('height','0');
+  svg.setAttribute('aria-hidden','true');
+  svg.style.position = 'absolute';
+  svg.innerHTML = '<filter id="nav-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+    '<feImage preserveAspectRatio="none" result="map"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  document.body.append(svg);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  new ResizeObserver(() => {
+    const w = nav.offsetWidth, h = nav.offsetHeight;
+    if (!w || !h || (w === canvas.width && h === canvas.height)) return;
+    canvas.width = w;
+    canvas.height = h;
+    const pixels = ctx.createImageData(w,h);
+    const bend = d => Math.max(0,1-d/9) ** 2;
+    for (let y=0; y<h; y++) {
+      for (let x=0; x<w; x++) {
+        const i = (y*w+x)*4;
+        pixels.data[i] = 128 + 118*(bend(x)-bend(w-1-x));
+        pixels.data[i+1] = 128 + 118*(bend(y)-bend(h-1-y));
+        pixels.data[i+3] = 255;
+      }
+    }
+    ctx.putImageData(pixels,0,0);
+    svg.querySelector('feImage').setAttribute('href',canvas.toDataURL());
+    nav.style.setProperty('--nav-lens','url("#nav-lens")');
+  }).observe(nav);
+}
+installNavLens(document.querySelector('.navigation'));
