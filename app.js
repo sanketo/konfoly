@@ -1,63 +1,28 @@
 const $ = id => document.getElementById(id);
 const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog);
 const {counts, byId: episodeById, id: episodeId, key} = catalog;
-const settingsKey = 'mentalist-personal-v1';
-const historyKey = 'mentalist-history-v2';
-const saved = readLocal(settingsKey);
-const viewing = readLocal(historyKey);
-const previousView = readPlaybackMemory().last;
-if (previousView && !viewing[episodeId(previousView.season, previousView.episode)]) {
-  viewing[episodeId(previousView.season, previousView.episode)] = previousView;
-}
-let current = episodeById.get(episodeId(saved.season,saved.episode)) || episodeCatalog[0];
+let telegramSync;
+const viewer = createViewerStore({
+  catalog, episodes: episodeCatalog, providers: mediaProviders, rates: playbackRates,
+  read: readLocal, write: writeLocal, readLast: () => readPlaybackMemory().last,
+  writeLast: last => writeLocal(playbackStoreKey, {last}),
+  onSave: entry => telegramSync?.queue(entry)
+});
+const {preferences, viewing, saveViewing, historyFor, latestView} = viewer;
+let current = viewer.initial;
 let catalogSeason = current.season;
 let page = 'home';
 let browserAddress = location.href;
-let telegramSync;
-let media, releaseMedia, fileUrl, request, pendingPosition = 0, editEpisode;
-const preferences = {
-  theme:['auto','dark','light'].includes(saved.theme) ? saved.theme : 'auto',
-  newYear: saved.newYear === true,
-  spoilers: saved.spoilers === true,
-  hideImportance: saved.hideImportance === true,
-  sources:saved.sources || {},
-  template:saved.template || null,
-  alloha:typeof saved.alloha === 'string' ? saved.alloha : '',
-  importance:saved.importance || {},
-  selected:mediaProviders.some(provider => provider.id === saved.selected) ? saved.selected : 'native',
-  voice:['ТВ3','Universal Russia','TVShows'].includes(saved.voice) ? saved.voice : 'ТВ3',
-  quality:saved.quality === 'hd' ? 'hd' : 'fullhd',
-  rate:playbackRates.includes(saved.rate) ? saved.rate : 1,
-  volume:typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 1
-};
-
-function readLocal(key) {
-  try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
-}
-function writeLocal(key,value) {
-  try { localStorage.setItem(key,JSON.stringify(value)); } catch {}
-}
+let editEpisode;
+function persist() { viewer.persist(current); }
 function episodePath(item) { return mentalistPages.path(item.season,item.episode); }
-function persist() {
-  writeLocal(settingsKey,{...saved,...preferences,season:current.season,episode:current.episode});
-}
-function saveViewing(entry) {
-  entry = { ...entry, updatedAt:entry.updatedAt || Date.now() };
-  Object.assign(viewing,readLocal(historyKey));
-  viewing[episodeId(entry.season, entry.episode)] = entry;
-  writeLocal(historyKey,viewing);
-  telegramSync?.queue(entry);
-}
-function historyFor(item) { return viewing[key(item)] || {}; }
-function latestView() {
-  const last = readPlaybackMemory().last;
-  if (last && !last.completed && episodeById.has(episodeId(last.season,last.episode))) return last;
-  if (!last) return null;
-  const completed = episodeById.get(episodeId(last.season,last.episode));
-  const combinedFinale = last.season === 3 && last.episode === 23 && last.source === 'native' && last.voice === 'ТВ3';
-  const next = completed && episodeCatalog[episodeCatalog.indexOf(completed) + (combinedFinale ? 2 : 1)];
-  return next ? {...next,time:0} : null;
-}
+
+const player = createPlayback({
+  getEpisode: () => current, catalog, preferences, persist, openSources,
+  saveViewing, historyFor, onProgress() { refreshHome(); updateWatched(); }
+});
+const {clearMedia, startPlayback, launch, configuredSource} = player;
+
 function setSelectValue(id,value) {
   $(id).value = value;
   window.refreshKinosalSelect?.(id);
@@ -79,7 +44,7 @@ function route() {
   const changedEpisode = next.item && key(next.item) !== key(current);
   if (next.page !== page || changedEpisode) clearMedia();
   if (next.page !== 'watch' && document.fullscreenElement === $('screen')) document.exitFullscreen().catch(()=>{});
-  if (changedEpisode) pendingPosition = 0;
+  if (changedEpisode) player.setPosition(0);
   if (next.item) current = next.item;
   if (next.season != null) catalogSeason = next.season;
   page = next.page;
@@ -123,7 +88,7 @@ function navigate(path) {
 function openEpisode(item, time = 0) {
   clearMedia();
   current = item;
-  pendingPosition = time;
+  player.setPosition(time);
   if (!navigate(episodePath(item))) route();
 }
 function refreshHome() {
@@ -293,22 +258,6 @@ $('importance-override').onchange = event => {
   renderCatalog();
 };
 
-function clearMedia() {
-  request?.abort();
-  request = null;
-  releaseMedia?.();
-  releaseMedia = null;
-  if (media) {
-    media.pause();
-    media.removeAttribute('src');
-    media.load();
-    media = null;
-  }
-  if (fileUrl) URL.revokeObjectURL(fileUrl);
-  fileUrl = null;
-  $('screen').replaceChildren();
-  $('quality-status').textContent = '';
-}
 function moveEpisode(direction) {
   let index = episodeCatalog.indexOf(current);
   if (preferences.selected === 'native' && preferences.voice === 'ТВ3' && current.season === 3 && current.episode >= 23) {
@@ -383,185 +332,7 @@ function renderWatch() {
   $('previous').disabled = index === 0;
   $('next').disabled = index === episodeCatalog.length-1;
   updateWatched();
-  if (!media && !request && !$('screen').querySelector('iframe')) {
-    screenAction(pendingPosition > 0 ? 'Продолжить с ' + playbackTime(pendingPosition) : '▶ Смотреть',startPlayback);
-    $('source-status').textContent = mediaProviders.find(provider => provider.id === preferences.selected).title;
-  }
-}
-function startPlayback() {
-  const choice = preferences.selected;
-  if (isMobileCinema() && !document.fullscreenElement && (choice === 'native' ||
-    (choice === 'custom' && configuredSource()?.kind === 'video'))) {
-    requestCinemaFullscreen($('screen'));
-  }
-  launch(choice,pendingPosition);
-}
-function screenAction(title,action,message) {
-  const panel = make('div','screen-empty');
-  if (message) panel.append(make('p',null,message));
-  if (action) {
-    const button = make('button','filled',title);
-    button.onclick = action;
-    panel.append(button);
-  }
-  $('screen').replaceChildren(panel);
-}
-function playbackError(message) {
-  $('source-status').textContent = message;
-  screenAction('Повторить',() => launch(preferences.selected,pendingPosition),message);
-  const sources = make('button','tonal','Выбрать источник');
-  sources.onclick = () => openSources();
-  $('screen').firstElementChild?.append(sources);
-}
-function mountVideo(url, label, resumeTime, source, metadata = '', recoveryAttempt = 0, combined = false) {
-  const item = current;
-  const video = make('video');
-  let lastPosition = resumeTime;
-  let hasMetadata = false;
-  let reconnectOnResume = false;
-
-  function rememberPosition() {
-    if (video.readyState > 0 && Number.isFinite(video.currentTime)) lastPosition = video.currentTime;
-  }
-  function reconnect() {
-    if (media !== video) return;
-    rememberPosition();
-    launch(source,lastPosition,1);
-  }
-  function play() {
-    if (reconnectOnResume || (source !== 'file' && hasMetadata && video.error)) reconnect();
-    else video.play().catch(() => {});
-  }
-  function updatePosition() {
-    rememberPosition();
-    if (!video.paused && !video.seeking && lastPosition > resumeTime + 1) recoveryAttempt = 0;
-  }
-
-  media = video;
-  video.playsInline = true;
-  video.preload = 'metadata';
-  video.playbackRate = preferences.rate;
-  $('screen').replaceChildren(video);
-  $('source-status').textContent = label;
-  const ui = createCinemaPlayer(video,{
-    title:'Сезон ' + item.season + ' · Серия ' + item.episode,
-    rate:preferences.rate,volume:preferences.volume,play,
-    onRate(value){preferences.rate=value;persist()},
-    onVolume(value){preferences.volume=value;persist()}
-  });
-  const stopMemory = bindPlaybackMemory(video,{season:item.season,episode:item.episode,source,combined,voice:source === 'native' ? preferences.voice : null},
-    status => {$('source-status').textContent = label + ' · ' + status},{
-      resumeTime,onSave(entry){
-        saveViewing(entry);
-        if (combined && entry.completed) {
-          const other = episodeById.get(episodeId(item.season,item.episode === 23 ? 24 : 23));
-          if (other && !historyFor(other).completed) saveViewing({...entry,episode:other.episode});
-        }
-        refreshHome();
-        updateWatched();
-      }
-    });
-  const stopKeys = bindVideoKeys(video,document,ui.setBoost,play);
-
-  function updateQuality() {
-    const size = video.videoWidth > 0 ? video.videoWidth + ' × ' + video.videoHeight : '';
-    $('quality-status').textContent = [size,metadata].filter(Boolean).join(' · ');
-  }
-  function loaded() {
-    hasMetadata = true;
-    rememberPosition();
-    updateQuality();
-  }
-  video.addEventListener('loadedmetadata',loaded);
-  video.addEventListener('resize',updateQuality);
-  video.addEventListener('pause',rememberPosition);
-  video.addEventListener('seeked',rememberPosition);
-  video.addEventListener('timeupdate',updatePosition);
-  const stopHealth = watchPlaybackHealth(video,(failure,code) => {
-    if (media !== video) return;
-    const canRecover = source !== 'file' &&
-      (failure === 'stall' || code === 2 || hasMetadata || (source === 'native' && code === 4 && resumeTime > 0));
-    if (canRecover && hasMetadata && video.paused && !video.ended) {
-      rememberPosition();
-      reconnectOnResume = true;
-      $('source-status').textContent = 'Поток прервался на паузе. Чтобы восстановить его, продолжи просмотр.';
-      return;
-    }
-    if (canRecover && recoveryAttempt === 0) {
-      reconnect();
-      return;
-    }
-    rememberPosition();
-    pendingPosition = lastPosition;
-    clearMedia();
-    playbackError(failure === 'stall'
-      ? 'Поток перестал отвечать. Можно повторить с места остановки или выбрать другой источник.'
-      : 'Видео не загрузилось. Проверь сеть, формат или выбери другой источник.');
-  });
-  releaseMedia = () => {
-    stopHealth();
-    stopMemory();
-    stopKeys();
-    ui.destroy();
-    video.removeEventListener('loadedmetadata',loaded);
-    video.removeEventListener('resize',updateQuality);
-    video.removeEventListener('pause',rememberPosition);
-    video.removeEventListener('seeked',rememberPosition);
-    video.removeEventListener('timeupdate',updatePosition);
-  };
-  video.src = url;
-  play();
-}
-function configuredSource() {
-  return preferences.sources[key(current)] || preferences.template;
-}
-async function launch(id,time = 0,recoveryAttempt = 0) {
-  if (id === 'file') { pendingPosition = time; $('file').click(); return; }
-  if (id === 'custom' && !configuredSource()) { openSources('custom'); return; }
-  if (id === 'alloha' && !preferences.alloha) { openSources('alloha'); return; }
-  preferences.selected = id;
-  pendingPosition = time;
-  persist();
-  clearMedia();
-  if (id === 'native') {
-    const controller = new AbortController();
-    request = controller;
-    const timeout = setTimeout(() => controller.abort(),15000);
-    const loading = recoveryAttempt ? 'Восстанавливаем поток с ' + playbackTime(time) + '…' : 'Подключаем видео…';
-    screenAction('',null,loading);
-    $('source-status').textContent = loading;
-    try {
-      const result = await resolveNative({...current,voice:preferences.voice,quality:preferences.quality},controller.signal);
-      if (request !== controller) return;
-      mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
-      if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
-    } catch (error) {
-      if (request === controller) playbackError(controller.signal.aborted ? 'Источник не ответил за 15 секунд.' : error.message);
-    } finally {
-      clearTimeout(timeout);
-      if (request === controller) request = null;
-    }
-    return;
-  }
-  const custom = id === 'custom' ? configuredSource() : null;
-  const template = custom?.url || (id === 'alloha' ? preferences.alloha : null);
-  const url = template ? mediaAddress(template,current.season,current.episode) : embedAddress(id,current.season,current.episode);
-  if (!url) { playbackError('Нужен действительный HTTPS-адрес.'); return; }
-  if (custom?.kind === 'video') {
-    mountVideo(url,'Свой источник',time,id,'',recoveryAttempt);
-    return;
-  }
-  const frame = make('iframe');
-  frame.title = 'Внешний видеоплеер';
-  frame.allow = 'autoplay; fullscreen; picture-in-picture';
-  frame.allowFullscreen = true;
-  frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  // Embedded players cannot open ad popups or redirect the top-level page.
-  frame.sandbox = 'allow-scripts allow-forms allow-presentation' +
-    (new URL(url).origin === location.origin ? '' : ' allow-same-origin');
-  $('screen').replaceChildren(frame);
-  frame.src = url;
-  $('source-status').textContent = 'Внешний плеер · точная позиция и качество недоступны';
+  player.showIdle();
 }
 function openSheet(id) {
   const sheet = $(id);
@@ -593,7 +364,7 @@ function openSources(form = null) {
         showSourceForm(provider.id);
         return;
       }
-      const time = media?.currentTime ?? pendingPosition;
+      const time = player.position;
       $('sources-dialog').close();
       if (page !== 'watch') openEpisode(current);
       launch(provider.id,time);
@@ -614,8 +385,8 @@ $('settings-sources').onclick = () => openSources();
 for (const field of ['voice','quality']) $(field).onchange = event => {
   preferences[field] = event.target.value;
   persist();
-  if (page === 'watch' && preferences.selected === 'native' && (media || request)) {
-    launch('native',media?.currentTime ?? pendingPosition);
+  if (page === 'watch' && preferences.selected === 'native' && player.active) {
+    launch('native',player.position);
   }
 };
 $('alloha-form').onsubmit = event => {
@@ -627,7 +398,7 @@ $('alloha-form').onsubmit = event => {
     return;
   }
   preferences.alloha = value;
-  const time = media?.currentTime ?? pendingPosition;
+  const time = player.position;
   $('sources-dialog').close();
   if (page !== 'watch') openEpisode(current);
   launch('alloha',time);
@@ -645,7 +416,7 @@ $('source-form').onsubmit = event => {
     preferences.template = source;
     delete preferences.sources[key(current)];
   } else preferences.sources[key(current)] = source;
-  const time = media?.currentTime ?? pendingPosition;
+  const time = player.position;
   $('sources-dialog').close();
   if (page !== 'watch') openEpisode(current);
   launch('custom',time);
@@ -653,13 +424,9 @@ $('source-form').onsubmit = event => {
 $('file').onchange = event => {
   const file = event.target.files[0];
   if (!file) return;
-  const time = media?.currentTime ?? pendingPosition;
+  const time = player.position;
   if (page !== 'watch') openEpisode(current);
-  clearMedia();
-  preferences.selected = 'file';
-  persist();
-  fileUrl = URL.createObjectURL(file);
-  mountVideo(fileUrl,file.name,time,'file');
+  player.openFile(file, time);
   event.target.value = '';
 };
 function applyTheme() {
@@ -720,15 +487,7 @@ platform.configure(() => {
   telegramSync = createTelegramSync(telegram.CloudStorage,{
     onStatus(message){ $('sync-status').textContent = message; },
     onMerge(entries){
-      let last = readPlaybackMemory().last;
-      for (const entry of entries) {
-        const id = episodeId(entry.season,entry.episode);
-        if (!episodeById.has(id)) continue;
-        if ((viewing[id]?.updatedAt || 0) < entry.updatedAt) viewing[id] = entry;
-        if (!last || (last.updatedAt || 0) < entry.updatedAt) last = entry;
-      }
-      writeLocal(historyKey,viewing);
-      if (last) writeLocal(playbackStoreKey,{last});
+      viewer.merge(entries);
       refreshHome();
       if (page === 'catalog') renderCatalog();
       if (page === 'watch') updateWatched();
