@@ -185,15 +185,27 @@ function classification(item) {
 }
 function renderCatalog() {
   $('catalog-title').textContent = mentalistPages.metadata(catalogSeason).heading;
-  const oldScroll = $('seasons').scrollLeft;
-  $('seasons').replaceChildren(...Array.from({length:counts.length + 1},(_,season) => {
-    const link = make('a','tonal',season ? season + ' сезон' : 'Все');
-    link.href = mentalistPages.path(season);
-    link.dataset.localRoute = '';
-    if (season === catalogSeason) link.setAttribute('aria-current','page');
-    return link;
-  }));
-  $('seasons').scrollLeft = oldScroll;
+  const rail = $('seasons');
+  if (!rail.childElementCount) {
+    for (let season = 0; season <= counts.length; season++) {
+      const link = make('a','tonal',season ? season + ' сезон' : 'Все');
+      link.href = mentalistPages.path(season);
+      link.dataset.localRoute = '';
+      rail.append(link);
+    }
+  }
+  const active = rail.children[catalogSeason];
+  if (!active.hasAttribute('aria-current')) {
+    rail.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    active.setAttribute('aria-current','page');
+  }
+  if (page === 'catalog') {
+    const box = rail.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    if (tab.left < box.left || tab.right > box.right) {
+      rail.scrollLeft += tab.left - box.left + (tab.width - box.width) / 2;
+    }
+  }
   renderSeasonRatings(catalogSeason);
   $('toggle-important').setAttribute('aria-pressed',preferences.hideImportance);
   $('toggle-important').textContent = preferences.hideImportance ? 'Показать пометки' : 'Скрыть пометки';
@@ -201,17 +213,49 @@ function renderCatalog() {
   const search = normalizeSearch($('search').value.trim());
   const importantOnly = $('important-filter').checked;
   const unwatchedOnly = $('unwatched-filter').checked;
-  const rows = episodeCatalog.filter(item => {
-    const searchable = [item.episode,item.season + 'x' + item.episode,item.season + '×' + item.episode,'серия ' + item.episode];
+  const code = search.match(/^s(\d+)\s*e(\d+)$|^(\d+)\s*[xх×:]\s*(\d+)$/);
+  const number = search.match(/^(?:серия\s*)?(\d+)$/);
+  const matches = episodeCatalog.filter(item => {
+    if (unwatchedOnly && historyFor(item).completed) return false;
+    if (importantOnly && !['key','important'].includes(classification(item).importance)) return false;
+    if (!search) return true;
+    if (code) return item.season === Number(code[1] || code[3]) &&
+      item.episode === Number(code[2] || code[4]);
+    if (number) return item.episode === Number(number[1]);
     const title = visibleTitle(item);
-    searchable.push(title,title && item.title,item.description);
-    return (!catalogSeason || item.season === catalogSeason) &&
-      (!search || searchable.some(value => normalizeSearch(value).includes(search))) &&
-      (!importantOnly || ['key','important'].includes(classification(item).importance)) &&
-      (!unwatchedOnly || !historyFor(item).completed);
+    return [title,title && item.title,item.description].some(value =>
+      value && normalizeSearch(value).includes(search));
   });
+  const rows = catalogSeason ? matches.filter(item => item.season === catalogSeason) : matches;
   $('results').textContent = rows.length + ' из ' + (counts[catalogSeason-1] || episodeCatalog.length);
-  $('episodes').replaceChildren(...(rows.length ? rows.map(episodeCard) : [make('p','empty','Серии не найдены. Измени поиск или фильтры.')]));
+  if (rows.length) {
+    $('episodes').replaceChildren(...rows.map(episodeCard));
+    return;
+  }
+
+  const empty = make('section','empty catalog-empty');
+  const actions = make('div','catalog-recovery');
+  let hint = 'Попробуй другое название или номер серии, например S02E03.';
+  if (matches.length) {
+    hint = 'Совпадения в других сезонах: ' + matches.length + '.';
+    const all = make('a','filled','Искать во всех сезонах');
+    all.href = mentalistPages.path(0);
+    all.dataset.localRoute = '';
+    actions.append(all);
+  } else if (importantOnly || unwatchedOnly) {
+    hint = 'Сними один из фильтров или сбрось их вместе с поиском.';
+  }
+  const reset = make('button',matches.length ? 'tonal' : 'filled',
+    importantOnly || unwatchedOnly ? 'Сбросить поиск и фильтры' : 'Очистить поиск');
+  reset.onclick = () => {
+    $('important-filter').checked = $('unwatched-filter').checked = false;
+    $('search').value = '';
+    $('search').dispatchEvent(new Event('input'));
+    $('search').focus();
+  };
+  actions.append(reset);
+  empty.append(make('h2',null,'Серии не найдены'),make('p','muted',hint),actions);
+  $('episodes').replaceChildren(empty);
 }
 function visibleTitle(item) {
   if (!preferences.spoilers && key(item) === '6:8') return '';
@@ -801,41 +845,3 @@ posterFrame.addEventListener('pointermove',event => {
   posterFrame.style.setProperty('--tilt-y',(x-0.5)*9 + 'deg');
   posterFrame.style.setProperty('--glint',x*100 + '% ' + y*100 + '%');
 });
-
-// A neutral displacement map leaves the centre intact. Only the rim bends light.
-function installNavLens(nav) {
-  if (!window.ResizeObserver || !window.SVGFEDisplacementMapElement ||
-      !CSS.supports('backdrop-filter','url("#nav-lens")')) return;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('width','0');
-  svg.setAttribute('height','0');
-  svg.setAttribute('aria-hidden','true');
-  svg.style.position = 'absolute';
-  svg.innerHTML = '<filter id="nav-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
-    '<feImage preserveAspectRatio="none" result="map"/>' +
-    '<feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter>';
-  document.body.append(svg);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  new ResizeObserver(() => {
-    const w = nav.offsetWidth, h = nav.offsetHeight;
-    if (!w || !h || (w === canvas.width && h === canvas.height)) return;
-    canvas.width = w;
-    canvas.height = h;
-    const pixels = ctx.createImageData(w,h);
-    const bend = d => Math.max(0,1-d/9) ** 2;
-    for (let y=0; y<h; y++) {
-      for (let x=0; x<w; x++) {
-        const i = (y*w+x)*4;
-        pixels.data[i] = 128 + 118*(bend(x)-bend(w-1-x));
-        pixels.data[i+1] = 128 + 118*(bend(y)-bend(h-1-y));
-        pixels.data[i+3] = 255;
-      }
-    }
-    ctx.putImageData(pixels,0,0);
-    svg.querySelector('feImage').setAttribute('href',canvas.toDataURL());
-    nav.style.setProperty('--nav-lens','url("#nav-lens")');
-  }).observe(nav);
-}
-installNavLens(document.querySelector('.navigation'));
