@@ -91,8 +91,36 @@ function openEpisode(item, time = 0) {
   player.setPosition(time);
   if (!navigate(episodePath(item))) route();
 }
+function renderSeasonProgress(last) {
+  const {seasons, completed, total} = viewer.seasonProgress();
+  const rail = $('home-seasons');
+  const started = seasons.some(season => season.fraction > 0);
+  rail.classList.toggle('has-progress', started);
+  $('library-summary').textContent = completed ? 'ПРОСМОТРЕНО · ' + completed + ' ИЗ ' + total : 'КАТАЛОГ';
+  for (const [index, season] of seasons.entries()) {
+    const tile = rail.children[index];
+    const done = season.completed === season.total;
+    const resume = started && !done && last?.season === index + 1;
+    const label = season.completed + ' из ' + season.total;
+    tile.classList.toggle('is-complete', done);
+    tile.classList.toggle('is-current', resume);
+    tile.style.setProperty('--watched', (season.fraction * 100) + '%');
+    tile.querySelector('small').textContent = started ? label : 'Сезон · ' + season.total;
+    tile.setAttribute('aria-label', 'Сезон ' + (index + 1) + (started ? ', просмотрено ' + label : '') +
+      (resume ? ', продолжить с серии ' + last.episode : ''));
+    if (resume) {
+      const rect = tile.getBoundingClientRect();
+      const bounds = rail.getBoundingClientRect();
+      if (rect.left < bounds.left || rect.right > bounds.right) {
+        rail.scrollLeft += rect.left - bounds.left - (bounds.width - rect.width) / 2;
+      }
+    }
+  }
+}
+
 function refreshHome() {
   const last = latestView();
+  if (page === 'home') renderSeasonProgress(last);
   $('continue-button').textContent = last ? '▶ Продолжить просмотр' : '▶ Открыть плеер';
   $('continue-info').textContent = last
     ? 'Сезон ' + last.season + ' · Серия ' + last.episode + ' · ' + playbackTime(last.time)

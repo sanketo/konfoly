@@ -51,6 +51,27 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
     return next ? {...next,time:0} : null;
   }
 
+  function seasonProgress() {
+    const seasons = catalog.counts.map(total => ({total, completed:0, fraction:0}));
+    let completed = 0;
+    for (const item of episodes) {
+      const entry = viewing[catalog.key(item)];
+      if (!entry) continue;
+      const season = seasons[item.season - 1];
+      if (entry.completed) {
+        season.completed++;
+        completed++;
+      } else if (Number.isFinite(entry.time) && entry.time > 0 &&
+                 Number.isFinite(entry.duration) && entry.duration > 0) {
+        season.fraction += Math.min(1, entry.time / entry.duration);
+      }
+    }
+    for (const season of seasons) {
+      season.fraction = (season.completed + season.fraction) / season.total;
+    }
+    return {seasons, completed, total:episodes.length};
+  }
+
   function merge(entries) {
     let last = readLast();
     for (const entry of entries) {
@@ -65,6 +86,6 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
 
   return {
     initial: catalog.byId.get(catalog.key(saved)) || episodes[0],
-    preferences, viewing, persist, saveViewing, historyFor, latestView, merge
+    preferences, viewing, persist, saveViewing, historyFor, latestView, seasonProgress, merge
   };
 }

@@ -93,3 +93,29 @@ test('CloudStorage adapter sanitizes progress and never uploads source URLs', as
   assert.equal(JSON.parse(remote[name]).time,950);
   assert.ok(!remote[name].includes('private'));
 });
+
+test('season progress separates completed episodes from fractional viewing', () => {
+  const {store} = fixture({...sample, time:1500});
+  assert.equal(store.seasonProgress().completed,0);
+  assert.equal(store.seasonProgress().seasons[2].fraction,0.5/24);
+  store.saveViewing({...sample,episode:1,completed:true});
+  store.merge([{...sample,episode:2,completed:true,updatedAt:80}]);
+  const result = store.seasonProgress();
+  assert.equal(result.completed,2);
+  assert.equal(result.total,151);
+  assert.equal(result.seasons[2].fraction,2.5/24);
+  store.saveViewing({...sample,episode:1,completed:false,time:0});
+  assert.equal(store.seasonProgress().completed,1);
+});
+
+test('empty, invalid and complete histories', () => {
+  const {store} = fixture(null);
+  assert.ok(store.seasonProgress().seasons.every(s => s.fraction === 0));
+  store.saveViewing({...sample,duration:0});
+  store.saveViewing({...sample,season:99,completed:true});
+  assert.equal(store.seasonProgress().completed,0);
+  assert.equal(store.seasonProgress().seasons[2].fraction,0);
+  store.merge(episodes.map(({season,episode}) => ({season,episode,updatedAt:100,completed:true})));
+  assert.equal(store.seasonProgress().completed,151);
+  assert.ok(store.seasonProgress().seasons.every(s => s.fraction === 1));
+});
