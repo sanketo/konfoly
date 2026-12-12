@@ -109,7 +109,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     const stopHealth = watchPlaybackHealth(video,(failure,code) => {
       if (media !== video) return;
       const canRecover = source !== 'file' &&
-        (failure === 'stall' || code === 2 || hasMetadata || (source === 'native' && code === 4 && resumeTime > 0));
+        (failure === 'stall' || code === 2 || hasMetadata || (source === 'native' && code === 4));
       if (canRecover && hasMetadata && video.paused && !video.ended) {
         rememberPosition();
         reconnectOnResume = true;

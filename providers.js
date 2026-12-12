@@ -33,7 +33,11 @@ async function resolveNative({season,episode,voice,quality}, signal) {
   const streams = media.sources || {};
   const fallback = quality === 'fullhd' && !streams.mpegFullHdUrl;
   const url = mediaAddress((quality === 'fullhd' && streams.mpegFullHdUrl) || streams.mpegHighUrl || '',season,episode);
-  if (!url || !new URL(url).hostname.endsWith('.okcdn.ru')) throw Error('Источник не предоставил MP4 в выбранном качестве.');
+  const host = url ? new URL(url).hostname : '';
+  // The provider returns both OK CDN hosts and numbered VK video CDN hosts.
+  if (!host.endsWith('.okcdn.ru') && !/^ok[0-9]+-[0-9]+\.vkuser\.net$/.test(host)) {
+    throw Error('Источник не предоставил MP4 в выбранном качестве.');
+  }
   const measured = season === 4 && episode === 11 && voice === 'ТВ3' && quality === 'fullhd' && !fallback;
   return {url,combined,label:voice + (fallback ? ' · Full HD отсутствует, выбран HD' : ''),
     metadata:measured ? 'H.264 · видео 1,86 Мбит/с · AAC 262 кбит/с' : ''};
