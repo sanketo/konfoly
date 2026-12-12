@@ -68,7 +68,9 @@ await Promise.all([...pages].map(async ([path, html]) => {
   await mkdir(dirname(output), {recursive:true});
   await writeFile(output, html);
 }));
-const sitemap = [...pages.keys()].map(path => `  <url><loc>${origin}${path}</loc></url>`).join('\n');
+const urls = [...pages.keys()].map(path => origin + path);
+await writeFile(resolve(root, 'sitemap.txt'), urls.join('\n') + '\n');
+const sitemap = urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n');
 await writeFile(resolve(root, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
 console.log(`Создано ${pages.size} страниц со ссылками на ${episodeCatalog.length} эпизодов.`);
