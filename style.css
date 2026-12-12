@@ -381,3 +381,20 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 .season-tile.is-current{background:var(--primary);color:var(--on-primary)}
 #library-summary{letter-spacing:.07em;line-height:1.45}
+
+.shelf{display:flex;gap:4px;padding:4px;background:var(--container);border-radius:var(--r-pill);width:fit-content;max-width:100%}
+.shelf button{padding:0 16px;min-height:44px;background:transparent;font-size:.88rem;font-weight:650}
+.shelf [aria-pressed=true],#save-episode[aria-pressed=true]{background:var(--tonal);color:var(--on-tonal)}
+.episode-card{position:relative}
+.save-card{position:absolute;top:3px;right:3px;width:44px;min-height:44px;padding:0;background:transparent}
+.save-card svg{width:33px;height:33px;padding:7px;border-radius:50%;background:#140a0bdb;fill:none;stroke:white;stroke-width:1.9;stroke-linejoin:round}
+.save-card[aria-pressed=true] svg{background:var(--key);stroke:var(--on-key);fill:var(--on-key)}
+.save-card:focus-visible,.episode-open:focus-visible{outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){
+  .save-card[aria-pressed=true] svg{animation:select-spring .3s var(--spring)}
+}
+@media(max-width:520px){
+  .shelf{width:100%;border-radius:var(--r-small)}
+  .shelf button{flex:auto;font-size:.8rem;padding:4px 6px;border-radius:var(--r-small);overflow-wrap:anywhere}
+}
+.shelf + #results{margin:12px 0 0;font-size:.86rem;font-variant-numeric:tabular-nums}

@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://konfoly.duckdns.org/mentalist/season/3/">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/konfoly-icon.svg">
 <link rel="icon" type="image/png" sizes="96x96" href="assets/konfoly-icon.png">
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 <script defer src="episodes.js?v=13"></script>
 <script defer src="episode-titles-ru.js?v=24"></script>
 <script defer src="site-pages.js?v=2"></script>
@@ -26,11 +26,11 @@
 <script defer src="ratings-data.js?v=21"></script>
 <script defer src="ratings.js?v=29"></script>
 <script defer src="metrica.js?v=3"></script>
-<script defer src="catalog.js?v=1"></script>
+<script defer src="catalog.js?v=2"></script>
 <script defer src="routes.js?v=1"></script>
 <script defer src="viewer-store.js?v=2"></script>
 <script defer src="playback.js?v=1"></script>
-<script defer src="app.js?v=40"></script>
+<script defer src="app.js?v=41"></script>
 </head>
 <body>
 <div id="snow-field" class="snow-field" aria-hidden="true" hidden></div>
@@ -88,6 +88,11 @@
 <label class="chip"><input id="important-filter" type="checkbox"> Сюжетно важные</label>
 <label class="chip"><input id="unwatched-filter" type="checkbox"> Непросмотренные</label><button id="toggle-important" class="chip importance-toggle" type="button" aria-pressed="false">Скрыть пометки</button></div>
 </div>
+<div class="shelf" role="group" aria-label="Подборка серий">
+<button data-shelf="all" aria-pressed="true">Все</button>
+<button data-shelf="started" aria-pressed="false">В процессе</button>
+<button data-shelf="saved" aria-pressed="false">Избранное</button>
+</div>
 <p id="results" class="muted" role="status"></p><div id="episodes" class="episodes">
 <article class="episode-card"><a class="episode-open" href="/mentalist/season/3/?episode=1" data-local-route><img class="episode-image" src="assets/episodes/s3e1.jpg" alt="" loading="lazy" decoding="async"><div class="episode-copy"><strong>С3 · Серия 1</strong><h2 class="episode-name">Красное небо ночью</h2><p class="episode-summary">Похищение влиятельного юриста требует участия Джейна, но привычная работа даётся ему не так легко, как прежде.</p></div></a></article>
 <article class="episode-card"><a class="episode-open" href="/mentalist/season/3/?episode=2" data-local-route><img class="episode-image" src="assets/episodes/s3e2.jpg" alt="" loading="lazy" decoding="async"><div class="episode-copy"><strong>С3 · Серия 2</strong><h2 class="episode-name">Кровь индейки</h2><p class="episode-summary">Приезд родственника втягивает Джейна в дело, где семейная лояльность осложняет поиск беспристрастных ответов.</p></div></a></article>
@@ -121,7 +126,7 @@
 <div class="watch-stage ym-hide-content"><canvas class="video-ambient" width="48" height="27" aria-hidden="true"></canvas><div id="screen" class="screen"></div></div>
 <div class="watch-status ym-hide-content"><span id="source-status" role="status"></span><span id="quality-status"></span></div>
 <div class="watch-nav"><button id="previous" class="tonal">← Предыдущая</button><button id="next" class="tonal">Следующая →</button></div>
-<div class="watch-description"><div class="rating-row"><div id="episode-ratings" class="rating-list"></div><button id="rate-episode" class="rating-action">Моя оценка</button></div><p id="episode-description"></p><div class="watch-actions"><a id="episode-season-link" href="/mentalist/" data-local-route>Все серии сезона</a><a id="share-link" href="/#watch">Ссылка на серию</a><button id="mark-watched" class="tonal">Отметить просмотренной</button></div><p class="watch-shortcuts muted"><kbd>←</kbd> <kbd>→</kbd> Перемотка на 10 секунд <span>·</span> <kbd>Пробел</kbd> Пауза <span>·</span> Удержание 2×</p><p class="watch-touch-hint muted">Удерживай левый или правый край видео, чтобы включить 2×.</p></div>
+<div class="watch-description"><div class="rating-row"><div id="episode-ratings" class="rating-list"></div><button id="rate-episode" class="rating-action">Моя оценка</button></div><p id="episode-description"></p><div class="watch-actions"><a id="episode-season-link" href="/mentalist/" data-local-route>Все серии сезона</a><a id="share-link" href="/#watch">Ссылка на серию</a><button id="save-episode" class="tonal" aria-pressed="false">В избранное</button><button id="mark-watched" class="tonal">Отметить просмотренной</button></div><p class="watch-shortcuts muted"><kbd>←</kbd> <kbd>→</kbd> Перемотка на 10 секунд <span>·</span> <kbd>Пробел</kbd> Пауза <span>·</span> Удержание 2×</p><p class="watch-touch-hint muted">Удерживай левый или правый край видео, чтобы включить 2×.</p></div>
 <details class="watch-description plot-details" id="episode-plot"><summary>Сюжет и развязка <span>Спойлеры</span></summary><div id="plot-content"></div></details>
 </section>
 <section id="settings" class="page" hidden>

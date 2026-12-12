@@ -125,3 +125,27 @@ test('spoiler titles stay hidden in both languages while descriptions remain sea
   }
   assert.equal(local.search({query:'ЗЕЛЕНЫЙ'}).rows.length,1);
 });
+
+test('favorites intersect with search, season and viewing state', () => {
+  const favorites = {'1:2':true,'2:2':true,'2:3':true};
+  const options = {shelf:'saved',favorites,query:'2',season:2};
+  assert.equal(catalog.search(options).rows[0].season,2);
+  assert.equal(catalog.search(options).otherCount,1);
+  const filtered = catalog.search({...options,history:{'2:2':{completed:true}},unwatchedOnly:true});
+  assert.equal(filtered.rows.length,0);
+  assert.equal(filtered.otherCount,1);
+  assert.equal(catalog.search({shelf:'saved'}).rows.length,0);
+});
+
+test('in progress excludes finished and invalid records and orders by recency', () => {
+  const history = {
+    '1:1':{time:100,duration:500,updatedAt:10},
+    '1:2':{time:0},'1:3':{time:51,duration:50},'1:4':{time:22,completed:true},
+    '2:3':{time:42,updatedAt:20},'2:4':{time:-4},'1:5':{time:Infinity}
+  };
+  const {rows} = catalog.search({history,shelf:'started'});
+  assert.deepEqual(Array.from(rows,catalog.key),['2:3','1:1']);
+  assert.equal(catalog.resumeTime(history['2:3']),42);
+  assert.equal(catalog.resumeTime(history['1:4']),0);
+  assert.equal(catalog.search({}).rows[0].episode,1);
+});

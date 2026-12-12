@@ -46,24 +46,34 @@ function createCatalog(episodes, titlesRu, importance) {
       (!hidden(item, spoilers) && names.some(name => name.includes(text)));
   }
 
-  function search({query = '', season = 0, importantOnly, unwatchedOnly,
+  function resumeTime(record) {
+    if (!record || record.completed || !Number.isFinite(record.time) || record.time <= 0) return 0;
+    return record.duration > 0 && record.time >= record.duration ? 0 : record.time;
+  }
+
+  function search({shelf = 'all', favorites = {}, query = '', season = 0, importantOnly, unwatchedOnly,
                    spoilers, history = {}, overrides = {}} = {}) {
     const matches = matcher(query, spoilers);
     const rows = [];
     let otherCount = 0;
     for (const entry of index) {
       const {item} = entry;
+      if (shelf === 'saved' && !favorites[key(item)]) continue;
+      if (shelf === 'started' && !resumeTime(history[key(item)])) continue;
       if (!matches(entry)) continue;
       if (unwatchedOnly && history[key(item)]?.completed) continue;
       if (importantOnly && !['key', 'important'].includes(classify(item, overrides).importance)) continue;
       if (season && item.season !== season) otherCount++;
       else rows.push(item);
     }
+    if (shelf === 'started') {
+      rows.sort((a,b) => (history[key(b)].updatedAt || 0) - (history[key(a)].updatedAt || 0));
+    }
     return {rows, otherCount, total: season ? counts[season - 1] || 0 : episodes.length};
   }
 
   return {
-    counts, byId, id, key, classify, search,
+    counts, byId, id, key, classify, search, resumeTime,
     visibleTitle: (item, spoilers) => hidden(item, spoilers) ? '' : title(item)
   };
 }

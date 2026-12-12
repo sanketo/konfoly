@@ -12,6 +12,9 @@ const {preferences, viewing, saveViewing, historyFor, latestView} = viewer;
 let current = viewer.initial;
 let catalogSeason = current.season;
 let page = 'home';
+let shelf = 'all';
+const favoritesKey = 'mentalist-favorites-v1';
+let favorites = readLocal(favoritesKey);
 let browserAddress = location.href;
 let editEpisode;
 function persist() { viewer.persist(current); }
@@ -76,11 +79,14 @@ function route() {
 
   refreshHome();
   persist();
-  window.scrollTo(0,0);
+  window.scrollTo(0, page === 'catalog' ? history.state?.catalogY || 0 : 0);
 }
 function navigate(path) {
   const url = navigationUrl(path, location);
   if (url.href === location.href) return false;
+  if (page === 'catalog') {
+    history.replaceState({...history.state, catalogY: window.scrollY, shelf}, '');
+  }
   history.pushState(null,'',url);
   route();
   return true;
@@ -143,6 +149,57 @@ $('catalog-continue').onclick = continueViewing;
 function classification(item) {
   return catalog.classify(item, preferences.importance);
 }
+function selectShelf(value) {
+  shelf = value;
+  for (const button of document.querySelectorAll('[data-shelf]')) {
+    button.setAttribute('aria-pressed', button.dataset.shelf === value);
+  }
+}
+for (const button of document.querySelectorAll('[data-shelf]')) {
+  button.onclick = () => {
+    selectShelf(button.dataset.shelf);
+    renderCatalog();
+  };
+}
+
+function paintFavorite(button, item) {
+  const saved = Boolean(favorites[key(item)]);
+  button.setAttribute('aria-pressed', saved);
+  if (button.id === 'save-episode') {
+    button.textContent = saved ? 'В избранном' : 'В избранное';
+  } else {
+    button.setAttribute('aria-label', 'Избранное · сезон ' + item.season + ', серия ' + item.episode);
+    button.title = saved ? 'Убрать из избранного' : 'В избранное';
+  }
+}
+function toggleFavorite(button, item) {
+  const id = key(item);
+  const updated = {...favorites};
+  if (updated[id]) delete updated[id];
+  else updated[id] = true;
+  try {
+    localStorage.setItem(favoritesKey, JSON.stringify(updated));
+  } catch {
+    $(page === 'watch' ? 'source-status' : 'results').textContent = 'Не удалось сохранить избранное в браузере.';
+    return;
+  }
+  favorites = updated;
+  paintFavorite(button, item);
+  if (page === 'catalog' && shelf === 'saved') {
+    const index = [...document.querySelectorAll('.save-card')].indexOf(button);
+    renderCatalog();
+    const remaining = document.querySelectorAll('.save-card');
+    (remaining[Math.min(index, remaining.length - 1)] || document.querySelector('.catalog-recovery button'))?.focus();
+  }
+}
+$('save-episode').onclick = () => toggleFavorite($('save-episode'), current);
+window.addEventListener('storage', event => {
+  if (event.key !== favoritesKey && event.key !== null) return;
+  favorites = readLocal(favoritesKey);
+  if (page === 'catalog') renderCatalog();
+  if (page === 'watch') paintFavorite($('save-episode'), current);
+});
+
 function renderCatalog() {
   $('catalog-title').textContent = mentalistPages.metadata(catalogSeason).heading;
   const rail = $('seasons');
@@ -172,7 +229,7 @@ function renderCatalog() {
   const importantOnly = $('important-filter').checked;
   const unwatchedOnly = $('unwatched-filter').checked;
   const {rows, otherCount, total} = catalog.search({
-    query: $('search').value, season: catalogSeason, importantOnly, unwatchedOnly,
+    shelf, favorites, query: $('search').value, season: catalogSeason, importantOnly, unwatchedOnly,
     spoilers: preferences.spoilers, history: viewing, overrides: preferences.importance
   });
   $('results').textContent = rows.length + ' из ' + total;
@@ -184,18 +241,24 @@ function renderCatalog() {
   const empty = make('section','empty catalog-empty');
   const actions = make('div','catalog-recovery');
   let hint = 'Попробуй другое название или номер серии, например S02E03.';
+  const filtered = importantOnly || unwatchedOnly || shelf !== 'all';
   if (otherCount) {
     hint = 'Совпадения в других сезонах: ' + otherCount + '.';
     const all = make('a','filled','Искать во всех сезонах');
     all.href = mentalistPages.path(0);
     all.dataset.localRoute = '';
     actions.append(all);
-  } else if (importantOnly || unwatchedOnly) {
+  } else if (shelf === 'saved' && !Object.keys(favorites).length) {
+    hint = 'Нажми на закладку в углу карточки. Избранное хранится в этом браузере.';
+  } else if (shelf === 'started' && !$('search').value && !importantOnly) {
+    hint = 'Здесь появятся серии, которые ты начал смотреть и ещё не закончил.';
+  } else if (filtered) {
     hint = 'Сними один из фильтров или сбрось их вместе с поиском.';
   }
   const reset = make('button',otherCount ? 'tonal' : 'filled',
-    importantOnly || unwatchedOnly ? 'Сбросить поиск и фильтры' : 'Очистить поиск');
+    filtered ? 'Сбросить поиск и фильтры' : 'Очистить поиск');
   reset.onclick = () => {
+    selectShelf('all');
     $('important-filter').checked = $('unwatched-filter').checked = false;
     $('search').value = '';
     $('search').dispatchEvent(new Event('input'));
@@ -230,8 +293,11 @@ function episodeCard(item) {
   const name = visibleTitle(item);
   copy.append(make('h2','episode-name',name || 'Название скрыто'));
   if (item.description) copy.append(make('p','episode-summary',item.description));
-  const time = record.duration > 0 ? Math.round(record.duration/60) + ' мин' : '≈ 43 мин';
-  copy.append(make('p','episode-duration',time + (record.completed ? ' · Просмотрено' : record.time > 0 ? ' · ' + playbackTime(record.time) : '')));
+  const timeToResume = catalog.resumeTime(record);
+  const time = record.duration > 0 ? Math.max(1,Math.round(record.duration/60)) + ' мин' : '≈ 43 мин';
+  const durationLabel = timeToResume ? 'Продолжить с ' + playbackTime(timeToResume)
+    : time + (record.completed ? ' · Просмотрено' : '');
+  copy.append(make('p','episode-duration', durationLabel));
   if (record.duration > 0 && (record.time > 0 || record.completed)) {
     const progress = make('progress');
     progress.max = record.duration;
@@ -247,7 +313,19 @@ function episodeCard(item) {
   if (!preferences.hideImportance) meta.append(button);
   const rating = ratingBadge('IMDb',externalRatingData.episodes[key(item)]);
   if (rating) meta.append(rating);
-  card.append(link,meta);
+  const save = make('button','save-card');
+  save.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17L6 21Z"/></svg>';
+  paintFavorite(save, item);
+  save.onclick = () => toggleFavorite(save, item);
+  if (timeToResume) {
+    link.setAttribute('aria-label', link.getAttribute('aria-label') + ', продолжить с ' + playbackTime(timeToResume));
+    link.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openEpisode(item, timeToResume);
+    });
+  }
+  card.append(link, save, meta);
   return card;
 }
 $('toggle-important').onclick = () => {
@@ -337,6 +415,7 @@ function renderEpisodePlot(item) {
   }
 }
 function renderWatch() {
+  paintFavorite($('save-episode'), current);
   const index = episodeCatalog.indexOf(current);
   $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode;
   const title = visibleTitle(current);
@@ -539,6 +618,7 @@ document.addEventListener('click',event => {
 });
 function browserRoute() {
   if (location.href === browserAddress) return;
+  if (history.state?.shelf) selectShelf(history.state.shelf);
   route();
 }
 window.addEventListener('popstate',browserRoute);
