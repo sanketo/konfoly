@@ -1,0 +1,44 @@
+.grimm-page body {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.grimm-seasons {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-top: 20px;
+}
+
+.grimm-episodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grimm-episodes li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--container);
+  border-radius: var(--r-small);
+  scroll-margin-top: 12px;
+}
+
+.grimm-episodes li:target {
+  outline: 2px solid var(--outline);
+  outline-offset: -2px;
+}
+
+.grimm-episodes li > a {
+  justify-self: start;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.grimm-episodes h2 {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
