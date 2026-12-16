@@ -3,7 +3,6 @@ import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
-import {buildGrimmPages} from './grimm-pages.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'https://konfoly.duckdns.org';
@@ -62,7 +61,6 @@ function catalogPage(season, items) {
 
 const pages = new Map([['/', home], [mentalistPages.path(), catalogPage(0, episodeCatalog)]]);
 for (const [season, items] of seasons) pages.set(mentalistPages.path(season), catalogPage(season, items));
-for (const [path, html] of buildGrimmPages(origin, escape)) pages.set(path, html);
 
 await rm(resolve(root, 'mentalist'), {recursive:true, force:true});
 await Promise.all([...pages].map(async ([path, html]) => {
@@ -75,4 +73,4 @@ await writeFile(resolve(root, 'sitemap.txt'), urls.join('\n') + '\n');
 const sitemap = urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n');
 await writeFile(resolve(root, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
-console.log(`Создано ${pages.size} страниц Konfoly.`);
+console.log(`Создано ${pages.size} страниц со ссылками на ${episodeCatalog.length} эпизодов.`);
