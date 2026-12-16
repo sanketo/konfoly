@@ -1,10 +1,19 @@
-const mentalistPages = {
+// Shared by the static page builder and the browser. Each page loads one show’s catalog.
+const seriesPages = {
+  homeMetadata() {
+    return {
+      title: this.name + ' — сезоны и эпизоды | Konfoly',
+      description: `Konfoly — каталог сериала «${this.name}» (${this.original}, ${this.years}). Все ${this.counts.length} сезонов и ${this.total()} ${this.episodeNoun} с описаниями, оценками и сохранением прогресса просмотра.`
+    };
+  },
+  total() { return this.counts.reduce((sum, count) => sum + count, 0); },
+  summary() { return this.counts.length + ' сезонов · ' + this.total() + ' ' + this.seriesNoun; },
   path(season, episode) {
-    if (!season) return '/mentalist/';
-    return '/mentalist/season/' + season + '/' + (episode ? '?episode=' + episode : '');
+    if (!season) return this.catalogPath;
+    return '/' + this.id + '/season/' + season + '/' + (episode ? '?episode=' + episode : '');
   },
   episodeTitle(item) {
-    if (item.season === 6 && item.episode === 8) return 'Серия 8';
+    if (this.hiddenTitle === item.season + ':' + item.episode) return 'Серия ' + item.episode;
     return episodeTitlesRu[item.season - 1]?.[item.episode - 1] || item.title;
   },
   metadata(season, item) {
@@ -12,16 +21,36 @@ const mentalistPages = {
       const name = this.episodeTitle(item);
       return {
         heading: name,
-        title: `Менталист · ${item.season} сезон, ${item.episode} серия · ${name} | Konfoly`,
-        description: [`Менталист, сезон ${item.season}, серия ${item.episode}.`, item.description].filter(Boolean).join(' ')
+        title: `${this.name} · ${item.season} сезон, ${item.episode} серия · ${name} | Konfoly`,
+        description: [`${this.name}, сезон ${item.season}, серия ${item.episode}.`, item.description].filter(Boolean).join(' ')
       };
     }
     return {
-      heading: season ? `Менталист · ${season} сезон` : 'Все эпизоды «Менталиста»',
-      title: season ? `Менталист — ${season} сезон, список серий | Konfoly` : 'Менталист — все эпизоды | Konfoly',
+      heading: season ? `${this.name} · ${season} сезон` : `Все эпизоды «${this.genitive}»`,
+      title: season ? `${this.name} — ${season} сезон, список серий | Konfoly` : `${this.name} — все эпизоды | Konfoly`,
       description: season
-        ? `Эпизоды ${season}-го сезона сериала «Менталист». Названия и описания серий.`
-        : 'Все эпизоды сериала «Менталист» по сезонам. Названия и описания серий.'
+        ? `Эпизоды ${season}-го сезона сериала «${this.name}». Названия и описания серий.`
+        : `Все эпизоды сериала «${this.name}» по сезонам. Названия и описания серий.`
     };
   }
+};
+
+const mentalistPages = {
+  ...seriesPages,
+  id:'mentalist', name:'Менталист', genitive:'Менталиста', original:'The Mentalist',
+  episodeNoun:'эпизод', seriesNoun:'серия', years:'2008–2015', genre:'Детектив', counts:[23,23,24,24,22,22,13],
+  homePath:'/', catalogPath:'/mentalist/', hiddenTitle:'6:8',
+  tvmaze:'https://www.tvmaze.com/shows/116/the-mentalist',
+  poster:'assets/mentalist-poster.webp?v=20',
+  synopsis:'Патрик Джейн помогает калифорнийскому бюро расследований раскрывать преступления. Его главный инструмент — умение замечать то, что ускользает от других.'
+};
+
+const grimmPages = {
+  ...seriesPages,
+  id:'grimm', name:'Гримм', genitive:'Гримма', original:'Grimm',
+  episodeNoun:'эпизода', seriesNoun:'серии', years:'2011–2017', genre:'Фэнтези · Детектив', counts:[22,22,22,22,22,13],
+  homePath:'/grimm/', catalogPath:'/grimm/episodes/',
+  tvmaze:'https://www.tvmaze.com/shows/10/grimm',
+  poster:'assets/grimm-poster.webp',
+  synopsis:'Детектив Ник Бёркхардт видит на улицах Портленда существ из старых сказок. От тёти он узнаёт, что унаследовал дар Гриммов — охотников, которые веками выслеживали этих чудовищ.'
 };

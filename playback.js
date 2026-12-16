@@ -1,6 +1,7 @@
 // One controller owns the active request, video listeners and local file URL.
 function createPlayback({getEpisode, catalog, preferences, persist, openSources,
                          saveViewing, historyFor, onProgress}) {
+  const seriesId = catalog?.seriesId || 'mentalist';
   let media, releaseMedia, fileUrl, request, pendingPosition = 0;
   function clearMedia() {
     request?.abort();
@@ -81,7 +82,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     });
     const stopMemory = bindPlaybackMemory(video,{season:item.season,episode:item.episode,source,combined,voice:source === 'native' ? preferences.voice : null},
       status => {$('source-status').textContent = label + ' · ' + status},{
-        resumeTime,onSave(entry){
+        storeKey:seriesId + '-progress-v1',resumeTime,onSave(entry){
           saveViewing(entry);
           if (combined && entry.completed) {
             const other = catalog.byId.get(catalog.id(item.season,item.episode === 23 ? 24 : 23));
@@ -161,7 +162,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       screenAction('',null,loading);
       $('source-status').textContent = loading;
       try {
-        const result = await resolveNative({...current,voice:preferences.voice,quality:preferences.quality},controller.signal);
+        const result = await resolveNative({...current,seriesId,voice:preferences.voice,quality:preferences.quality},controller.signal);
         if (request !== controller) return;
         mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
         if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
@@ -175,7 +176,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     }
     const custom = id === 'custom' ? configuredSource() : null;
     const template = custom?.url || (id === 'alloha' ? preferences.alloha : null);
-    const url = template ? mediaAddress(template,current.season,current.episode) : embedAddress(id,current.season,current.episode);
+    const url = template ? mediaAddress(template,current.season,current.episode) : embedAddress(id,current.season,current.episode,seriesId);
     if (!url) { playbackError('Нужен действительный HTTPS-адрес.'); return; }
     if (custom?.kind === 'video') {
       mountVideo(url,'Свой источник',time,id,'',recoveryAttempt);

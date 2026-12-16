@@ -1,7 +1,7 @@
 const playbackStoreKey='mentalist-progress-v1';
-function readPlaybackMemory(){
+function readPlaybackMemory(storeKey=playbackStoreKey){
  try{
-  const data=JSON.parse(localStorage.getItem(playbackStoreKey));if(!data||typeof data!=='object')return {last:null};
+  const data=JSON.parse(localStorage.getItem(storeKey));if(!data||typeof data!=='object')return {last:null};
   let last=data.last;
   if(last&&!Number.isFinite(last.time)&&data.entries){const entry=data.entries[last.season+':'+last.episode];if(entry)last={...last,...entry}}
   return {last:last&&Number.isFinite(last.time)?last:null};
@@ -18,7 +18,7 @@ function bindPlaybackMemory(video,context,onStatus=()=>{},options={}){
   if(justCompleted)completed=true;
   const now=Date.now();if(!force&&!justCompleted&&now-lastSave<4000)return;lastSave=now;
   const last={season:context.season,episode:context.episode,voice:context.voice||null,source:context.source||'native',time:completed?0:video.currentTime,duration:video.duration,completed,updatedAt:now};
-  try{localStorage.setItem(playbackStoreKey,JSON.stringify({last}));options.onSave?.(last)}catch{onStatus('Не удалось сохранить позицию в этом браузере.')}
+  try{localStorage.setItem(options.storeKey || playbackStoreKey,JSON.stringify({last}));options.onSave?.(last)}catch{onStatus('Не удалось сохранить позицию в этом браузере.')}
  }
  function loaded(){
   ready=true;const time=Number(options.resumeTime)||0;

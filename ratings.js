@@ -1,4 +1,4 @@
-const showRatingKey = 'mentalist';
+const episodeRatingSource = externalRatingData.episodeSource || 'IMDb';
 
 function ratingText(score) {
   return score.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -24,7 +24,7 @@ function ratingBadge(label,record,url) {
     badge.rel = 'noopener noreferrer';
   }
   if (record.votes) {
-    const votes = record.votes.toLocaleString('ru-RU');
+    const votes = record.votes.toLocaleString('ru-RU',record.rounded ? {notation:'compact'} : {});
     badge.setAttribute('aria-label',label + ' ' + ratingText(record.score) + ' из 10, число голосов ' + votes);
     if (url) badge.append(make('small','rating-votes',votes + ' оценок'));
   }
@@ -40,13 +40,13 @@ function episodeRatingTarget(episode) {
 }
 
 function setPersonalRatingButton(button,target) {
-  const score = readLocal(showRatingKey + '-ratings-v1')[target.id];
+  const score = readLocal(series.id + '-ratings-v1')[target.id];
   button.textContent = Number.isInteger(score) ? 'Моя оценка · ' + score + '/10' : 'Моя оценка';
   button.onclick = () => openPersonalRating(target,button);
 }
 
 function openPersonalRating(target,opener) {
-  const storageKey = showRatingKey + '-ratings-v1';
+  const storageKey = series.id + '-ratings-v1';
   const stored = readLocal(storageKey);
   const selected = stored[target.id];
   $('rating-target').textContent = target.label;
@@ -88,7 +88,7 @@ function renderSeriesRatings() {
       ratingBadge('Кинопоиск',kinopoisk,kinopoisk && 'https://www.kinopoisk.ru/series/' + kinopoisk.id + '/')
     ].filter(Boolean)
   );
-  setPersonalRatingButton($('rate-show'),{id:'series',label:'Менталист'});
+  setPersonalRatingButton($('rate-show'),{id:'series',label:series.name});
 }
 
 function renderSeasonRatings(season) {
@@ -99,7 +99,9 @@ function renderSeasonRatings(season) {
     return;
   }
   const summary = seasonRating(season);
-  const badge = ratingBadge('IMDb',summary,summary && 'https://www.imdb.com/title/' + externalRatingData.series.imdb.id + '/episodes/?season=' + season);
+  const source = episodeRatingSource === 'TVmaze' ? series.tvmaze + '/episodes'
+    : 'https://www.imdb.com/title/' + externalRatingData.series.imdb.id + '/episodes/?season=' + season;
+  const badge = ratingBadge(episodeRatingSource,summary,source);
   target.replaceChildren();
   if (badge) {
     badge.append(make('small','rating-votes','Среднее по сериям · ' + summary.count + ' из ' + summary.total));
@@ -110,7 +112,7 @@ function renderSeasonRatings(season) {
 
 function renderEpisodeRatings(episode) {
   const rating = externalRatingData.episodes[key(episode)];
-  const badge = ratingBadge('IMDb',rating,rating && 'https://www.imdb.com/title/' + rating.id + '/ratings/');
+  const badge = ratingBadge(episodeRatingSource,rating,rating && (rating.url || 'https://www.imdb.com/title/' + rating.id + '/ratings/'));
   $('episode-ratings').replaceChildren(...(badge ? [badge] : []));
   setPersonalRatingButton($('rate-episode'),episodeRatingTarget(episode));
 }

@@ -68,3 +68,62 @@ test('accepts the provider’s observed VK CDN hosts, but not lookalikes', async
     await assert.rejects(() => f.resolveNative(options), /Источник/);
   }
 });
+
+function grimmProvider(playlist, streams = {}) {
+  const requests = [];
+  const {resolveNative,providersFor,embedAddress} = runInNewContext(code + '\n({resolveNative,providersFor,embedAddress})',{
+    URL,
+    fetch:async href => {
+      const url = new URL(href);
+      requests.push(url);
+      const value = url.pathname.endsWith('/playlist') ? playlist : streams[url.pathname.split('/').pop()];
+      return {ok:Boolean(value),json:async()=>value};
+    }
+  });
+  const resolve = (overrides = {}) => resolveNative({
+    seriesId:'grimm',season:4,episode:11,voice:'auto',quality:'fullhd',...overrides
+  });
+  return {resolve,requests,providersFor,embedAddress};
+}
+
+test('Grimm uses its Kinopoisk ID, exact episode and available voices, without Mentalist embeds or bitrate', async () => {
+  const rows = [
+    {season:1,episode:11,voiceStudio:'ТВ3',vkId:'wrong'},
+    {season:4,episode:1,voiceStudio:'ТВ3',vkId:'wrong'},
+    {season:'4',episode:'11',voiceStudio:'ТВ3',vkId:'dub'}
+  ];
+  const f = grimmProvider({items:rows},{dub:{sources:{mpegFullHdUrl:'https://test.okcdn.ru/grimm.mp4'}}});
+  const result = await f.resolve({voice:'ТВ3'});
+  assert.equal(result.url,'https://test.okcdn.ru/grimm.mp4');
+  assert.equal(result.metadata,'');
+  assert.equal(result.combined,false);
+  const query = f.requests[0].searchParams;
+  assert.equal(query.get('id'),'582314');
+  assert.equal(query.get('sn'),'4');
+  assert.equal(query.get('ep'),'11');
+  assert.equal(query.get('aggr'),'kp');
+  assert.ok(f.requests[1].pathname.endsWith('/video/dub'));
+  assert.deepEqual(Array.from(f.providersFor('grimm'),p=>p.id),['native','alloha','file','custom']);
+  for (const id of ['namy','tomion']) {
+    assert.equal(f.embedAddress(id,4,11,'grimm'),null);
+    assert.ok(f.embedAddress(id,4,11,'mentalist'));
+  }
+  await assert.rejects(f.resolve({voice:'Недоступная'}),/нет выбранной озвучки/);
+  await assert.rejects(f.resolve({episode:12}),/Серия недоступна/);
+});
+
+test('automatic selection can skip a broken voice and unsafe quality, explicit choice stays pinned', async () => {
+  const f = grimmProvider({items:[
+    {season:4,episode:11,voiceStudio:'A',vkId:'failed'},
+    {season:4,episode:11,voiceStudio:'B',vkId:'works'}
+  ]},{works:{sources:{
+    mpegFullHdUrl:'https://test.okcdn.ru.example.org/not-video',
+    mpegHighUrl:'https://ok3-2.vkuser.net/hd.mp4'
+  }}});
+  const result = await f.resolve();
+  assert.equal(result.url,'https://ok3-2.vkuser.net/hd.mp4');
+  assert.match(result.label,/^B · /);
+  await assert.rejects(f.resolve({voice:'A'}),/Источник недоступен/);
+  await assert.rejects(grimmProvider({items:null}).resolve(),/Серия недоступна/);
+  await assert.rejects(grimmProvider(null).resolve(),/Источник недоступен/);
+});

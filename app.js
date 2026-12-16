@@ -1,11 +1,14 @@
 const $ = id => document.getElementById(id);
-const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog);
+const series = document.documentElement.dataset.series === 'grimm' ? grimmPages : mentalistPages;
+const providers = providersFor(series.id);
+const progressKey = series.id + '-progress-v1';
+const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog, series);
 const {counts, byId: episodeById, id: episodeId, key} = catalog;
 let telegramSync;
 const viewer = createViewerStore({
-  catalog, episodes: episodeCatalog, providers: mediaProviders, rates: playbackRates,
-  read: readLocal, write: writeLocal, readLast: () => readPlaybackMemory().last,
-  writeLast: last => writeLocal(playbackStoreKey, {last}),
+  catalog, episodes: episodeCatalog, providers, rates: playbackRates,
+  read: readLocal, write: writeLocal, readLast: () => readPlaybackMemory(progressKey).last,
+  writeLast: last => writeLocal(progressKey, {last}),
   onSave: entry => telegramSync?.queue(entry)
 });
 const {preferences, viewing, saveViewing, historyFor, latestView} = viewer;
@@ -13,12 +16,12 @@ let current = viewer.initial;
 let catalogSeason = current.season;
 let page = 'home';
 let shelf = 'all';
-const favoritesKey = 'mentalist-favorites-v1';
+const favoritesKey = series.id + '-favorites-v1';
 let favorites = readLocal(favoritesKey);
 let browserAddress = location.href;
 let editEpisode;
 function persist() { viewer.persist(current); }
-function episodePath(item) { return mentalistPages.path(item.season,item.episode); }
+function episodePath(item) { return series.path(item.season,item.episode); }
 
 const player = createPlayback({
   getEpisode: () => current, catalog, preferences, persist, openSources,
@@ -36,13 +39,15 @@ function make(tag, className, content) {
   if (content !== undefined) element.textContent = content;
   return element;
 }
-const homeMetadata = {
-  title:'Менталист — сезоны и эпизоды | Konfoly',
-  description:'Konfoly — каталог сериала «Менталист» (The Mentalist, 2008–2015). Все 7 сезонов и 151 эпизод с описаниями, оценками и сохранением прогресса просмотра.'
-};
+const homeMetadata = series.homeMetadata();
+for (const link of document.querySelectorAll('.series-switch a:not([data-local-route])')) {
+  const url = navigationUrl(link.getAttribute('href'),location);
+  url.searchParams.delete('tgWebAppStartParam');
+  link.href = url.href;
+}
 function route() {
   browserAddress = location.href;
-  const next = chooseRoute(location, platform.start, catalog);
+  const next = chooseRoute(location, platform.start, catalog, series);
   const switchedPage = next.page !== page;
   const changedEpisode = next.item && key(next.item) !== key(current);
   if (next.page !== page || changedEpisode) clearMedia();
@@ -53,10 +58,10 @@ function route() {
   page = next.page;
   const canonical = document.querySelector('link[rel="canonical"]');
   const meta = document.querySelector('meta[name="description"]');
-  const publicPath = page === 'watch' ? mentalistPages.path(current.season)
-    : page === 'catalog' ? mentalistPages.path(catalogSeason) : '/';
-  const metadata = page === 'watch' ? mentalistPages.metadata(current.season,current)
-    : page === 'catalog' ? mentalistPages.metadata(catalogSeason) : homeMetadata;
+  const publicPath = page === 'watch' ? series.path(current.season)
+    : page === 'catalog' ? series.path(catalogSeason) : series.homePath;
+  const metadata = page === 'watch' ? series.metadata(current.season,current)
+    : page === 'catalog' ? series.metadata(catalogSeason) : homeMetadata;
   document.title = metadata.title;
   meta.content = metadata.description;
   canonical.href = new URL(publicPath,canonical.href).href;
@@ -130,7 +135,7 @@ function refreshHome() {
   $('continue-button').textContent = last ? '▶ Продолжить просмотр' : '▶ Открыть плеер';
   $('continue-info').textContent = last
     ? 'Сезон ' + last.season + ' · Серия ' + last.episode + ' · ' + playbackTime(last.time)
-    : '7 сезонов · 151 серия';
+    : series.summary();
   for (const id of ['watch-continue','catalog-continue']) {
     $(id).hidden = !last;
     if (last) $(id).textContent = 'Продолжить просмотр · ' + last.season + '×' + last.episode + ' · ' + playbackTime(last.time);
@@ -139,7 +144,7 @@ function refreshHome() {
 function continueViewing() {
   const last = latestView();
   if (last && ['native','file','custom'].includes(last.source)) preferences.selected = last.source;
-  if (last && ['ТВ3','Universal Russia','TVShows'].includes(last.voice)) preferences.voice = last.voice;
+  if (last && viewer.validVoice(last.voice)) preferences.voice = last.voice;
   openEpisode(last ? episodeById.get(episodeId(last.season,last.episode)) : current,last?.time || 0);
   if (last && preferences.selected !== 'file') startPlayback();
 }
@@ -201,12 +206,12 @@ window.addEventListener('storage', event => {
 });
 
 function renderCatalog() {
-  $('catalog-title').textContent = mentalistPages.metadata(catalogSeason).heading;
+  $('catalog-title').textContent = series.metadata(catalogSeason).heading;
   const rail = $('seasons');
   if (!rail.childElementCount) {
     for (let season = 0; season <= counts.length; season++) {
       const link = make('a','tonal',season ? season + ' сезон' : 'Все');
-      link.href = mentalistPages.path(season);
+      link.href = series.path(season);
       link.dataset.localRoute = '';
       rail.append(link);
     }
@@ -245,7 +250,7 @@ function renderCatalog() {
   if (otherCount) {
     hint = 'Совпадения в других сезонах: ' + otherCount + '.';
     const all = make('a','filled','Искать во всех сезонах');
-    all.href = mentalistPages.path(0);
+    all.href = series.path(0);
     all.dataset.localRoute = '';
     actions.append(all);
   } else if (shelf === 'saved' && !Object.keys(favorites).length) {
@@ -281,11 +286,11 @@ function episodeCard(item) {
   const image = make('img','episode-image');
   image.classList.add('pending');
   image.onload = () => image.classList.remove('pending');
-  image.src = item.image;
   image.alt = '';
   image.loading = 'lazy';
   image.decoding = 'async';
   image.onerror = () => image.replaceWith(make('div','episode-placeholder',String(item.episode).padStart(2,'0')));
+  image.src = item.image;
   link.append(image);
   const copy = make('div','episode-copy');
   const record = historyFor(item);
@@ -311,7 +316,7 @@ function episodeCard(item) {
   const button = make('button','importance-button ' + importance,['key','important'].includes(importance) ? importanceLabels[importance] : 'О серии');
   button.onclick = () => showImportance(item);
   if (!preferences.hideImportance) meta.append(button);
-  const rating = ratingBadge('IMDb',externalRatingData.episodes[key(item)]);
+  const rating = ratingBadge(episodeRatingSource,externalRatingData.episodes[key(item)]);
   if (rating) meta.append(rating);
   const save = make('button','save-card');
   save.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 17L6 21Z"/></svg>';
@@ -366,11 +371,12 @@ $('importance-override').onchange = event => {
 
 function moveEpisode(direction) {
   let index = episodeCatalog.indexOf(current);
-  if (preferences.selected === 'native' && preferences.voice === 'ТВ3' && current.season === 3 && current.episode >= 23) {
+  const combined = series.id === 'mentalist' && preferences.selected === 'native' && preferences.voice === 'ТВ3';
+  if (combined && current.season === 3 && current.episode >= 23) {
     index = episodeCatalog.indexOf(episodeById.get(direction > 0 ? '3:24' : '3:23'));
   }
   let item = episodeCatalog[index + direction];
-  if (direction < 0 && preferences.selected === 'native' && preferences.voice === 'ТВ3' && key(current) === '4:1') item = episodeById.get('3:23');
+  if (direction < 0 && combined && key(current) === '4:1') item = episodeById.get('3:23');
   if (item) openEpisode(item);
 }
 $('previous').onclick = () => moveEpisode(-1);
@@ -401,14 +407,14 @@ function renderEpisodePlot(item) {
     plot.dataset.episode = key(item);
     plot.open = preferences.spoilers;
   }
-  const recap = episodeRecaps[key(item)];
+  const recap = series.id === 'mentalist' && episodeRecaps[key(item)];
   const rating = externalRatingData.episodes[key(item)];
   const content = $('plot-content');
   content.replaceChildren(...(recap ? recap.paragraphs.map(text => make('p',null,text)) :
     [make('p','muted','Подробного пересказа на Konfoly пока нет.')]));
   if (recap || rating) {
-    const link = make('a',null,recap ? 'Источник пересказа ↗' : 'Сюжет эпизода на IMDb ↗');
-    link.href = recap?.source || 'https://www.imdb.com/title/' + rating.id + '/plotsummary/';
+    const link = make('a',null,recap ? 'Источник пересказа ↗' : 'Сюжет эпизода на ' + episodeRatingSource + ' ↗');
+    link.href = recap?.source || rating.url || 'https://www.imdb.com/title/' + rating.id + '/plotsummary/';
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     content.append(link);
@@ -426,7 +432,7 @@ function renderWatch() {
   $('episode-description').textContent = current.description || '';
   renderEpisodeRatings(current);
   renderEpisodePlot(current);
-  $('episode-season-link').href = mentalistPages.path(current.season);
+  $('episode-season-link').href = series.path(current.season);
   $('share-link').href = episodePath(current);
   $('share-link').onclick = async event => {
     if (!navigator.clipboard?.writeText) return;
@@ -452,17 +458,56 @@ function showSourceForm(id) {
   if (id === 'custom') $('source-url').focus();
   if (id === 'alloha') $('alloha-url').focus();
 }
+let voiceRequest;
+async function loadVoices() {
+  voiceRequest?.abort();
+  const controller = new AbortController();
+  voiceRequest = controller;
+  const episode = current;
+  const timeout = setTimeout(() => controller.abort(),12000);
+  const status = $('voice-status');
+  const select = $('voice');
+  function fill(voices) {
+    const options = [new Option('Автоматически','auto')];
+    if (preferences.voice !== 'auto' && !voices.includes(preferences.voice)) {
+      options.push(new Option(preferences.voice,preferences.voice));
+    }
+    for (const voice of voices) options.push(new Option(voice,voice));
+    select.replaceChildren(...options);
+    setSelectValue('voice',preferences.voice);
+  }
+  fill([]);
+  status.textContent = 'Проверяем озвучки…';
+  try {
+    const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
+    if (voiceRequest !== controller || episode !== current) return;
+    const voices = [...new Set(items.map(item => item.voiceStudio).filter(viewer.validVoice))];
+    fill(voices);
+    status.textContent = preferences.voice !== 'auto' && !voices.includes(preferences.voice)
+      ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.' : '';
+  } catch {
+    if (voiceRequest === controller) status.textContent = 'Не удалось получить список озвучек. Можно повторить при запуске или выбрать другой источник.';
+  } finally {
+    clearTimeout(timeout);
+    if (voiceRequest === controller) voiceRequest = null;
+  }
+}
+$('sources-dialog').addEventListener('close',() => {
+  voiceRequest?.abort();
+  voiceRequest = null;
+});
 function openSources(form = null) {
   $('source-form').hidden = form !== 'custom';
   $('alloha-form').hidden = form !== 'alloha';
   $('alloha-url').value = preferences.alloha;
   $('source-error').textContent = '';
-  setSelectValue('voice',preferences.voice);
+  if (series.id === 'grimm') void loadVoices();
+  else setSelectValue('voice',preferences.voice);
   setSelectValue('quality',preferences.quality);
   const source = configuredSource();
   setSelectValue('source-kind',source?.kind || 'video');
   $('source-url').value = source?.url || '';
-  $('provider-list').replaceChildren(...mediaProviders.map(provider => {
+  $('provider-list').replaceChildren(...providers.map(provider => {
     const row = make('div','provider-item');
     row.append(make('strong',null,provider.title + (provider.id === preferences.selected ? ' · выбрано' : '')),make('p','muted',provider.detail));
     const action = make('button','tonal',provider.id === 'alloha' && preferences.alloha ? 'Открыть' : provider.action);
@@ -490,6 +535,7 @@ function openSources(form = null) {
 $('open-sources').onclick = () => openSources();
 $('settings-sources').onclick = () => openSources();
 for (const field of ['voice','quality']) $(field).onchange = event => {
+  if (field === 'voice' && $('voice-status')) $('voice-status').textContent = '';
   preferences[field] = event.target.value;
   persist();
   if (page === 'watch' && preferences.selected === 'native' && player.active) {
@@ -586,12 +632,13 @@ for (const sheet of document.querySelectorAll('dialog')) sheet.addEventListener(
 platform.configure(() => {
   const sheet = document.querySelector('dialog[open]');
   if (sheet) sheet.close();
-  else navigate(page === 'watch' ? mentalistPages.path(current.season) : '/');
+  else navigate(page === 'watch' ? series.path(current.season) : series.homePath);
 },applyTheme,telegram => {
   if (!location.hash || location.hash.startsWith('#tgWebApp')) route();
   else platform.showBack(page !== 'home');
   if (!telegram.isVersionAtLeast?.('6.9') || !telegram.CloudStorage) return;
   telegramSync = createTelegramSync(telegram.CloudStorage,{
+    seriesId:series.id, limits:counts,
     onStatus(message){ $('sync-status').textContent = message; },
     onMerge(entries){
       viewer.merge(entries);

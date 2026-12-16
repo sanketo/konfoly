@@ -1,12 +1,14 @@
 // Static data is indexed once. History, spoiler preferences and overrides change at runtime.
-function createCatalog(episodes, titlesRu, importance) {
+const importanceLabels = {key:'Ключевая', important:'Важная', regular:'Обычная', unconfirmed:'Не подтверждена'};
+
+function createCatalog(episodes, titlesRu, importance, series = {id:'mentalist', hiddenTitle:'6:8'}) {
   const counts = [];
   const byId = new Map();
   const id = (season, episode) => season + ':' + episode;
   const key = item => id(item.season, item.episode);
   const normalize = text => text.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е');
   const title = item => titlesRu[item.season - 1]?.[item.episode - 1] || item.title;
-  const hidden = (item, spoilers) => !spoilers && item.season === 6 && item.episode === 8;
+  const hidden = (item, spoilers) => !spoilers && key(item) === series.hiddenTitle;
 
   const index = episodes.map(item => {
     counts[item.season - 1] = (counts[item.season - 1] || 0) + 1;
@@ -73,7 +75,7 @@ function createCatalog(episodes, titlesRu, importance) {
   }
 
   return {
-    counts, byId, id, key, classify, search, resumeTime,
+    seriesId:series.id, counts, byId, id, key, classify, search, resumeTime,
     visibleTitle: (item, spoilers) => hidden(item, spoilers) ? '' : title(item)
   };
 }

@@ -1,5 +1,4 @@
 // Editorial classifications. Evidence comes from the corresponding episode synopsis.
-const importanceLabels = {key:'Ключевая', important:'Важная', regular:'Обычная', unconfirmed:'Не подтверждена'};
 const episodeGuide = 'https://www.tvmaze.com/shows/116/the-mentalist/episodeguide';
 const importanceGroups = {
  key: {

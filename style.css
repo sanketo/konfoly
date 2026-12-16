@@ -34,6 +34,20 @@ button:disabled{opacity:.45;cursor:default}
 .skip{position:absolute;top:0;left:12px;transform:translateY(-120%);z-index:20;background:var(--primary);color:var(--on-primary);padding:12px}
 .skip:focus{transform:none}
 .top{padding:8px var(--space);max-width:1280px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.series-switch{display:flex;flex:none;gap:3px;padding:4px;margin-inline-start:auto;border-radius:var(--r-pill);background:var(--container)}
+.series-switch a{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;font-size:.9rem;font-weight:650;text-decoration:none;border-radius:var(--r-pill);color:var(--muted)}
+.series-switch a[aria-current]{background:var(--tonal);color:var(--on-tonal)}
+@media(hover:hover){.series-switch a:not([aria-current]):hover{background:var(--high);color:var(--text)}}
+@media(max-width:520px){
+ .top{gap:10px}
+ .series-switch{padding:3px;gap:1px}
+ .series-switch a{font-size:.8rem;padding:0 clamp(8px,2.4vw,14px)}
+}
+@media(max-width:350px){
+ .top{flex-wrap:wrap}
+ .series-switch{order:1;width:100%}
+ .series-switch a{flex:1}
+}
 .brand{display:flex;align-items:center;min-inline-size:0;min-block-size:48px}
 .brand img{display:block;inline-size:clamp(140px,19vw,200px);max-inline-size:100%;block-size:auto}
 :root:not([data-theme=light]) .brand img{filter:brightness(0) invert(1)}
@@ -47,6 +61,7 @@ main{width:min(100%,1280px);margin:auto;padding:12px var(--space) 0;container-ty
 .home-page .hero::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;box-shadow:0 0 clamp(80px,14vw,220px) clamp(20px,5vw,76px) var(--home-glow);pointer-events:none}
 .hero-copy{min-width:0}
 .show-wordmark{width:min(100%,540px);margin:12px 0 6px}
+[data-series=grimm] .show-wordmark{width:min(100%,390px)}
 .show-wordmark img{display:block;width:100%;height:auto}
 :root:not([data-theme=light]) .show-wordmark img{filter:brightness(0) invert(1)}
 .show-title{color:var(--muted);font-size:clamp(.9rem,2vw,1.35rem)}
@@ -174,6 +189,12 @@ footer{color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-betw
 
 .resume-action{margin:0 0 12px;text-align:left;min-height:48px;max-inline-size:100%;overflow-wrap:anywhere}
 .episode-placeholder{aspect-ratio:16/9}
+[data-series=grimm] .episode-placeholder{
+ background:linear-gradient(#10060647,#10060688),url(assets/grimm-forest.webp) center / cover;
+ color:#fff6f6;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px #100606;
+}
+#voice-status{font-size:.87rem}
+#voice-status:empty{display:none}
 .episode-copy .episode-name,.episode-copy .episode-summary{
  display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;
 }
@@ -233,6 +254,9 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .season-rating-row{margin:0 4px 12px}
 .episode-meta .rating-chip{padding:5px 6px;font-size:.72rem}
 .episode-meta .rating-chip strong{font-size:.8rem}
+[data-series=grimm] .episode-meta{gap:4px;padding-inline:7px;justify-content:space-between}
+[data-series=grimm] .episode-meta .importance-button{padding-inline:6px}
+[data-series=grimm] .episode-meta .rating-chip{gap:4px;padding-inline:4px;font-size:.69rem}
 .rating-form{display:grid;gap:4px;margin-top:12px}
 .rating-current{display:block;text-align:center;font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
 .rating-scale{--rating-progress:44.444%;--rating-gold:#ffc84e;--star-shape:path("M 15.8 2.8 Q 17 0.4 18.2 2.8 L 22.1 10.7 Q 22.5 11.5 23.4 11.7 L 32 12.9 Q 34.8 13.3 32.8 15.3 L 26.6 21.3 Q 25.9 22 26.1 22.9 L 27.6 31.5 Q 28.1 34.1 25.6 32.9 L 17.8 28.7 Q 17 28.3 16.2 28.7 L 8.4 32.9 Q 5.9 34.1 6.4 31.5 L 7.9 22.9 Q 8.1 22 7.4 21.3 L 1.2 15.3 Q -0.8 13.3 2 12.9 L 10.6 11.7 Q 11.5 11.5 11.9 10.7 Z");

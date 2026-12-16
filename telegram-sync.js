@@ -1,8 +1,7 @@
 // Telegram owns access to CloudStorage. Store progress only, never credentials or source URLs.
-function createTelegramSync(storage, {onMerge, onStatus}) {
-  const prefix = 'mentalist_episode_';
-  const matches = /^mentalist_episode_([1-7])_([1-9]|1\d|2[0-4])$/;
-  const limits = [23,23,24,24,22,22,13];
+function createTelegramSync(storage, {onMerge, onStatus, seriesId = 'mentalist', limits = [23,23,24,24,22,22,13]}) {
+  const prefix = seriesId + '_episode_';
+  const matches = /^([1-9]\d*)_([1-9]\d*)$/;
   const pending = new Map();
   let timer, writing = false, loading = false, retryDelay = 3500;
 
@@ -13,7 +12,7 @@ function createTelegramSync(storage, {onMerge, onStatus}) {
   }
 
   function clean(entry, season, episode) {
-    if (episode > (limits[season - 1] || 0) || !entry ||
+    if (!Number.isInteger(episode) || episode < 1 || episode > (limits[season - 1] || 0) || !entry ||
         !Number.isFinite(entry.updatedAt) || entry.updatedAt < 0 ||
         !Number.isFinite(entry.time) || entry.time < 0 ||
         !Number.isFinite(entry.duration) || entry.duration <= 0 || entry.duration > 86400) return null;
@@ -21,7 +20,7 @@ function createTelegramSync(storage, {onMerge, onStatus}) {
       season, episode, updatedAt:entry.updatedAt, time:Math.min(entry.time,entry.duration),
       duration:entry.duration, completed:entry.completed === true,
       source:['file','custom'].includes(entry.source) ? entry.source : 'native',
-      voice:['ТВ3','Universal Russia','TVShows'].includes(entry.voice) ? entry.voice : null
+      voice:seriesId === 'mentalist' && ['ТВ3','Universal Russia','TVShows'].includes(entry.voice) ? entry.voice : null
     };
   }
 
@@ -34,11 +33,11 @@ function createTelegramSync(storage, {onMerge, onStatus}) {
     loading = true;
     onStatus('Синхронизация с Telegram…');
     try {
-      const keys = (await storageCall('getKeys')).filter(key => matches.test(key));
+      const keys = (await storageCall('getKeys')).filter(key => key.startsWith(prefix) && matches.test(key.slice(prefix.length)));
       const values = keys.length ? await storageCall('getItems',keys) : {};
       const entries = [];
       for (const key of keys) {
-        const [,season,episode] = matches.exec(key);
+        const [,season,episode] = matches.exec(key.slice(prefix.length));
         try {
           const entry = clean(JSON.parse(values[key]),Number(season),Number(episode));
           if (entry) entries.push(entry);

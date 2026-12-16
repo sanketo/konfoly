@@ -1,9 +1,11 @@
-function chooseRoute(url, telegramStart, catalog) {
+function chooseRoute(url, telegramStart, catalog, series = mentalistPages) {
   const {counts, byId: episodeById, id: episodeId} = catalog;
   const hash = url.hash.slice(1);
   if (!hash || hash === 'content') {
     const pathname = url.pathname.replace(/\/index\.html$/,'/');
-    const seasonPath = /^\/mentalist\/season\/(\d+)(?:\/episode\/(\d+))?\/?$/.exec(pathname);
+    const prefix = '/' + series.id + '/';
+    const seasonPath = pathname.startsWith(prefix) &&
+      /^season\/(\d+)(?:\/episode\/(\d+))?\/?$/.exec(pathname.slice(prefix.length));
     if (seasonPath) {
       const [,season,oldEpisode] = seasonPath;
       const episode = oldEpisode || new URLSearchParams(url.search).get('episode');
@@ -11,7 +13,7 @@ function chooseRoute(url, telegramStart, catalog) {
       if (item) return {page:'watch',item};
       if (counts[Number(season) - 1]) return {page:'catalog',season:Number(season)};
     }
-    if (/^\/mentalist\/?$/.test(pathname)) return {page:'catalog',season:0};
+    if (pathname.replace(/\/?$/, '/') === series.catalogPath) return {page:'catalog',season:0};
   }
   const match = /^watch\/(\d+)\/(\d+)$/.exec(hash);
   const start = /^s(\d+)e(\d+)$/.exec(telegramStart || '');

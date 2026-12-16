@@ -6,31 +6,43 @@ function writeLocal(key,value) {
 }
 
 function createViewerStore({catalog, episodes, providers, rates, read, write, readLast, writeLast, onSave}) {
-  const settingsKey = 'mentalist-personal-v1';
-  const historyKey = 'mentalist-history-v2';
+  const {seriesId} = catalog;
+  const settingsKey = seriesId + '-personal-v1';
+  const historyKey = seriesId + '-history-v2';
   const saved = read(settingsKey);
+  const appearance = read('konfoly-appearance-v1');
+  const legacy = seriesId === 'mentalist' ? saved : read('mentalist-personal-v1');
+  const theme = appearance.theme ?? legacy.theme;
+  const validVoice = voice => seriesId === 'mentalist'
+    ? ['ТВ3','Universal Russia','TVShows'].includes(voice)
+    : typeof voice === 'string' && voice.length > 0 && voice.length <= 100;
   const viewing = read(historyKey);
   const previousView = readLast();
-  if (previousView && !viewing[catalog.key(previousView)]) {
+  if (previousView && catalog.byId.has(catalog.key(previousView)) && !viewing[catalog.key(previousView)]) {
     viewing[catalog.key(previousView)] = previousView;
   }
   const preferences = {
-    theme:['auto','dark','light'].includes(saved.theme) ? saved.theme : 'auto',
-    newYear: saved.newYear === true,
-    spoilers: saved.spoilers === true,
+    theme:['auto','dark','light'].includes(theme) ? theme : 'auto',
+    newYear: (appearance.newYear ?? legacy.newYear) === true,
+    spoilers: (appearance.spoilers ?? legacy.spoilers) === true,
     hideImportance: saved.hideImportance === true,
     sources:saved.sources || {},
     template:saved.template || null,
     alloha:typeof saved.alloha === 'string' ? saved.alloha : '',
     importance:saved.importance || {},
     selected:providers.some(provider => provider.id === saved.selected) ? saved.selected : 'native',
-    voice:['ТВ3','Universal Russia','TVShows'].includes(saved.voice) ? saved.voice : 'ТВ3',
+    voice:validVoice(saved.voice) ? saved.voice : (seriesId === 'mentalist' ? 'ТВ3' : 'auto'),
     quality:saved.quality === 'hd' ? 'hd' : 'fullhd',
     rate:rates.includes(saved.rate) ? saved.rate : 1,
     volume:typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 1
   };
 
   function persist(current) {
+    const {theme, newYear, spoilers} = preferences;
+    if (theme !== appearance.theme || newYear !== appearance.newYear || spoilers !== appearance.spoilers) {
+      Object.assign(appearance,{theme,newYear,spoilers});
+      write('konfoly-appearance-v1',appearance);
+    }
     write(settingsKey,{...saved,...preferences,season:current.season,episode:current.episode});
   }
   function refreshHistory() {
@@ -54,7 +66,7 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
     if (last && !last.completed && catalog.byId.has(catalog.key(last))) return last;
     if (!last) return null;
     const completed = catalog.byId.get(catalog.key(last));
-    const combinedFinale = last.season === 3 && last.episode === 23 && last.source === 'native' && last.voice === 'ТВ3';
+    const combinedFinale = seriesId === 'mentalist' && last.season === 3 && last.episode === 23 && last.source === 'native' && last.voice === 'ТВ3';
     const next = completed && episodes[episodes.indexOf(completed) + (combinedFinale ? 2 : 1)];
     return next ? {...next,time:0} : null;
   }
@@ -98,6 +110,6 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
 
   return {
     initial: catalog.byId.get(catalog.key(saved)) || episodes[0],
-    preferences, viewing, persist, saveViewing, historyFor, latestView, seasonProgress, merge
+    preferences, viewing, persist, validVoice, saveViewing, historyFor, latestView, seasonProgress, merge
   };
 }

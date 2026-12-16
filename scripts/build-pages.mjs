@@ -1,51 +1,75 @@
 // Run from the checkout before publishing changes to the page shell or episode data.
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'https://konfoly.duckdns.org';
-const scripts = await Promise.all(['episodes.js', 'episode-titles-ru.js', 'site-pages.js']
-  .map(file => readFile(resolve(root, file), 'utf8')));
-const {episodeCatalog, mentalistPages} = runInNewContext(scripts.join('\n') + '\n({episodeCatalog, mentalistPages})');
-const seasons = Map.groupBy(episodeCatalog, item => item.season);
-const episodePath = item => mentalistPages.path(item.season, item.episode);
+const read = file => readFile(resolve(root, file), 'utf8');
+const [template, pageScript] = await Promise.all(['index.html', 'site-pages.js'].map(read));
+const shows = runInNewContext(pageScript + '\n[mentalistPages,grimmPages]');
+const catalogs = {
+  mentalist:['episodes.js?v=13','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
+  grimm:['grimm-data.js?v=1']
+};
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[char]);
 
-const seasonTiles = [...seasons].map(([season, items]) =>
-  `<a class="season-tile" href="${mentalistPages.path(season)}" data-local-route><strong>${String(season).padStart(2, '0')}</strong><small>Сезон · ${items.length}</small></a>`
-).join('\n');
-const home = (await readFile(resolve(root, 'index.html'), 'utf8')).replace(
-  /(<div id="home-seasons" class="season-tiles">)[\s\S]*?(<\/div>)/,
-  (_, open, close) => open + '\n' + seasonTiles + '\n' + close
-);
-const shell = home
-  .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n/, '')
-  .replace('fetchpriority="high"', 'loading="lazy"')
-  .replace('<section id="home" class="page home-page">', '<section id="home" class="page home-page" hidden>');
-
-function documentFor(path, metadata, page) {
-  return shell
+function documentFor(html, path, metadata) {
+  return html
     .replace(/<title>.*?<\/title>/, () => `<title>${escape(metadata.title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, open) => open + escape(metadata.description))
     .replace(/(<link rel="canonical" href=")[^"]*/, (_, open) => open + origin + path)
-    .replace('class="skip" href="#content"', `class="skip" href="${path}#content"`)
-    .replace(`<section id="${page}" class="page" hidden>`, `<section id="${page}" class="page">`)
-    .replace(`data-local-route="${page}"`, `data-local-route="${page}" aria-current="page"`);
+    .replace(/class="skip" href="[^"]*"/, `class="skip" href="${path}#content"`);
 }
 
-function catalogPage(season, items) {
-  const metadata = mentalistPages.metadata(season);
+function homeFor(show, seasons) {
+  const tiles = [...seasons].map(([season, items]) =>
+    `<a class="season-tile" href="${show.path(season)}" data-local-route><strong>${String(season).padStart(2, '0')}</strong><small>Сезон · ${items.length}</small></a>`
+  ).join('\n');
+  const links = shows.map(other =>
+    `<a href="${other.homePath}"${other.id === show.id ? ' data-local-route aria-current="true"' : ''}>${escape(other.name)}</a>`
+  ).join('\n');
+  const files = catalogs[show.id].map(src => `<script defer src="${src}"></script>`).join('\n');
+  const title = show.id === 'grimm' ? ['assets/grimm-title.webp',1200,400] : ['assets/mentalist-title.png?v=17',1450,248];
+  const home = documentFor(template, show.homePath, show.homeMetadata())
+    .replace(/data-series="[^"]+"/, `data-series="${show.id}"`)
+    .replace(/<!-- Series data -->[\s\S]*?<!-- \/Series data -->/, `<!-- Series data -->\n${files}\n<!-- /Series data -->`)
+    .replace(/href="\/" class="brand"/, `href="${show.homePath}" class="brand"`)
+    .replace('href="/" data-local-route="home"', `href="${show.homePath}" data-local-route="home"`)
+    .replaceAll('href="/#', `href="${show.homePath}#`)
+    .replaceAll('href="/mentalist/"', `href="${show.path()}"`)
+    .replace(/(<nav class="series-switch"[^>]*>)[\s\S]*?<\/nav>/, (_, open) => open + '\n' + links + '\n</nav>')
+    .replace(/<h1 class="show-wordmark">.*?<\/h1>/, `<h1 class="show-wordmark"><img src="${title[0]}" alt="${show.name}" width="${title[1]}" height="${title[2]}"></h1>`)
+    .replace(/<p class="show-title">.*?<\/p>/, `<p class="show-title">${show.original}</p>`)
+    .replace(/<p class="eyebrow hero-facts">.*?<\/p>/, `<p class="eyebrow hero-facts">${show.years} · ${show.genre}</p>`)
+    .replace(/<p class="synopsis">.*?<\/p>/, `<p class="synopsis">${escape(show.synopsis)}</p>`)
+    .replace(/(<p (?:id="continue-info" class="muted"|class="eyebrow catalog-facts")>).*?<\/p>/g, (_, open) => open + show.summary() + '</p>')
+    .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="620" height="930" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
+    .replace(/(<div id="home-seasons" class="season-tiles">)[\s\S]*?<\/div>/, (_, open) => open + '\n' + tiles + '\n</div>')
+    .replace(/(<footer>Konfoly <a href=")[^"]+/, (_, open) => open + show.tvmaze);
+  if (show.id !== 'grimm') return home;
+  return home
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">
+${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.name,alternateName:show.original,
+      url:origin + show.homePath,numberOfSeasons:seasons.size,numberOfEpisodes:show.total()},null,2)}
+</script>`)
+    .replace(/<select id="voice">.*?<\/select>/, '<select id="voice"><option value="auto">Автоматически</option></select>')
+    .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p>\n<div id="provider-list"')
+    .replace('</footer>', ' <a href="https://ru.wikipedia.org/wiki/Список_эпизодов_телесериала_«Гримм»" target="_blank" rel="noopener noreferrer">Названия · Википедия ↗</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></footer>');
+}
+
+function catalogPage(home, show, seasons, season, items) {
+  const metadata = show.metadata(season);
   const tabs = [0, ...seasons.keys()].map(number =>
-    `<a class="tonal" href="${mentalistPages.path(number)}" data-local-route${number === season ? ' aria-current="page"' : ''}>${number ? number + ' сезон' : 'Все'}</a>`
+    `<a class="tonal" href="${show.path(number)}" data-local-route${number === season ? ' aria-current="page"' : ''}>${number ? number + ' сезон' : 'Все'}</a>`
   ).join('\n');
   const cards = items.map(item => {
-    const {heading} = mentalistPages.metadata(item.season, item);
+    const {heading} = show.metadata(item.season, item);
     return [
-      `<article class="episode-card"><a class="episode-open" href="${episodePath(item)}" data-local-route>`,
+      `<article class="episode-card"><a class="episode-open" href="${show.path(item.season,item.episode)}" data-local-route>`,
       `<img class="episode-image" src="${escape(item.image)}" alt="" loading="lazy" decoding="async">`,
       `<div class="episode-copy"><strong>С${item.season} · Серия ${item.episode}</strong>`,
       `<h2 class="episode-name">${escape(heading)}</h2>`,
@@ -53,16 +77,33 @@ function catalogPage(season, items) {
       '</div></a></article>'
     ].join('');
   }).join('\n');
-  return documentFor(mentalistPages.path(season), metadata, 'catalog')
+  return documentFor(home, show.path(season), metadata)
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n/, '')
+    .replace('fetchpriority="high"', 'loading="lazy"')
+    .replace('<section id="home" class="page home-page">', '<section id="home" class="page home-page" hidden>')
+    .replace('<section id="catalog" class="page" hidden>', '<section id="catalog" class="page">')
+    .replace('data-local-route="catalog"', 'data-local-route="catalog" aria-current="page"')
     .replace('id="catalog-title" class="page-title">Эпизоды', () => `id="catalog-title" class="page-title">${escape(metadata.heading)}`)
     .replace('aria-label="Сезон"></div>', () => `aria-label="Сезон">\n${tabs}\n</div>`)
     .replace('<div id="episodes" class="episodes"></div>', () => `<div id="episodes" class="episodes">\n${cards}\n</div>`);
 }
 
-const pages = new Map([['/', home], [mentalistPages.path(), catalogPage(0, episodeCatalog)]]);
-for (const [season, items] of seasons) pages.set(mentalistPages.path(season), catalogPage(season, items));
+const pages = new Map();
+let total = 0;
+for (const {id} of shows) {
+  const files = await Promise.all(catalogs[id].map(name => read(name.split('?')[0])));
+  const {show, episodes} = runInNewContext([...files,pageScript,`({show:${id}Pages, episodes:episodeCatalog})`].join('\n'));
+  const seasons = Map.groupBy(episodes, item => item.season);
+  if (seasons.size !== show.counts.length || show.counts.some((count,i) => seasons.get(i+1)?.length !== count)) {
+    throw Error('Проверь количество эпизодов в каталоге ' + id);
+  }
+  const home = homeFor(show, seasons);
+  pages.set(show.homePath, home);
+  pages.set(show.path(), catalogPage(home, show, seasons, 0, episodes));
+  for (const [season, items] of seasons) pages.set(show.path(season), catalogPage(home, show, seasons, season, items));
+  total += episodes.length;
+}
 
-await rm(resolve(root, 'mentalist'), {recursive:true, force:true});
 await Promise.all([...pages].map(async ([path, html]) => {
   const output = resolve(root, '.' + path, 'index.html');
   await mkdir(dirname(output), {recursive:true});
@@ -73,4 +114,4 @@ await writeFile(resolve(root, 'sitemap.txt'), urls.join('\n') + '\n');
 const sitemap = urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n');
 await writeFile(resolve(root, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
-console.log(`Создано ${pages.size} страниц со ссылками на ${episodeCatalog.length} эпизодов.`);
+console.log(`Создано ${pages.size} страниц со ссылками на ${total} эпизода.`);

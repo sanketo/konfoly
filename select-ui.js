@@ -22,7 +22,8 @@
     panel.className = 'select-options';
     panel.setAttribute('role','group');
     panel.setAttribute('aria-labelledby',label.id);
-    const options = Array.from(select.options, (option,index) => {
+    let options = [];
+    function optionButton(option,index) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = option.textContent;
@@ -37,8 +38,13 @@
       });
       panel.append(button);
       return button;
-    });
+    }
     function refresh() {
+      if (options.length !== select.options.length ||
+          options.some((button,i) => button.textContent !== select.options[i].textContent || button.disabled !== select.options[i].disabled)) {
+        panel.replaceChildren();
+        options = Array.from(select.options, optionButton);
+      }
       value.textContent = select.selectedOptions[0]?.textContent || '';
       options.forEach((button,index) => button.setAttribute('aria-pressed',index === select.selectedIndex));
     }
