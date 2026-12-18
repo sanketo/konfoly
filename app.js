@@ -481,7 +481,8 @@ async function loadVoices() {
   try {
     const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
     if (voiceRequest !== controller || episode !== current) return;
-    const voices = [...new Set(items.map(nativeVoiceName).filter(viewer.validVoice))];
+    const voiceNames = series.id === 'grimm' ? items.map(nativeVoiceName) : items.map(item => item.voiceStudio);
+    const voices = [...new Set(voiceNames.filter(viewer.validVoice))];
     fill(voices);
     status.textContent = preferences.voice !== 'auto' && !voices.includes(preferences.voice)
       ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.'

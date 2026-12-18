@@ -86,7 +86,7 @@ function catalogPage(home, show, seasons, season, items) {
     ].join('');
   }).join('\n');
   return documentFor(home, show.path(season), metadata)
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\n/, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\r?\n/, '')
     .replace('fetchpriority="high"', 'loading="lazy"')
     .replace('<section id="home" class="page home-page">', '<section id="home" class="page home-page" hidden>')
     .replace('<section id="catalog" class="page" hidden>', '<section id="catalog" class="page">')
