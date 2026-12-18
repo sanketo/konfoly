@@ -1,4 +1,5 @@
 const episodeRatingSource = externalRatingData.episodeSource || 'IMDb';
+const seasonRatingSource = externalRatingData.seasonRatingSource || episodeRatingSource;
 
 function ratingText(score) {
   return score.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -6,6 +7,10 @@ function ratingText(score) {
 
 function seasonRating(season) {
   const episodes = episodeCatalog.filter(episode => episode.season === season);
+  if (externalRatingData.seasonRatings) {
+    const snapshot = externalRatingData.seasonRatings[season - 1];
+    return snapshot ? {...snapshot,total:episodes.length} : null;
+  }
   const scores = episodes.map(episode => externalRatingData.episodes[key(episode)]?.score)
     .filter(Number.isFinite);
   return scores.length ? {
@@ -99,9 +104,9 @@ function renderSeasonRatings(season) {
     return;
   }
   const summary = seasonRating(season);
-  const source = episodeRatingSource === 'TVmaze' ? series.tvmaze + '/episodes'
+  const source = seasonRatingSource === 'TVmaze' ? series.tvmaze + '/episodes'
     : 'https://www.imdb.com/title/' + externalRatingData.series.imdb.id + '/episodes/?season=' + season;
-  const badge = ratingBadge(episodeRatingSource,summary,source);
+  const badge = ratingBadge(seasonRatingSource,summary,source);
   target.replaceChildren();
   if (badge) {
     badge.append(make('small','rating-votes','Среднее по сериям · ' + summary.count + ' из ' + summary.total));

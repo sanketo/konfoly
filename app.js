@@ -481,10 +481,11 @@ async function loadVoices() {
   try {
     const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
     if (voiceRequest !== controller || episode !== current) return;
-    const voices = [...new Set(items.map(item => item.voiceStudio).filter(viewer.validVoice))];
+    const voices = [...new Set(items.map(nativeVoiceName).filter(viewer.validVoice))];
     fill(voices);
     status.textContent = preferences.voice !== 'auto' && !voices.includes(preferences.voice)
-      ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.' : '';
+      ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.'
+      : voices.length ? '' : 'Источник не указал название озвучки этой серии.';
   } catch {
     if (voiceRequest === controller) status.textContent = 'Не удалось получить список озвучек. Можно повторить при запуске или выбрать другой источник.';
   } finally {

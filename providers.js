@@ -50,10 +50,13 @@ async function nativePlaylist({seriesId = 'mentalist',season,episode,voice}, sig
   return {items,combined};
 }
 
-function nativeStream(streams,quality,season,episode) {
-  const options = quality === 'fullhd' ? ['mpegFullHdUrl','mpegHighUrl','mpegMediumUrl']
-    : ['mpegHighUrl','mpegMediumUrl','mpegFullHdUrl'];
-  for (const field of options) {
+function nativeVoiceName(item) {
+  const known = value => typeof value === 'string' && value.trim() !== 'Неизвестный' ? value.trim() : '';
+  return known(item.voiceStudio) || known(item.voiceType);
+}
+
+function nativeStream(streams,fields,season,episode) {
+  for (const field of fields) {
     const url = mediaAddress(streams?.[field] || '',season,episode);
     if (!url) continue;
     const host = new URL(url).hostname;
@@ -66,23 +69,44 @@ function nativeStream(streams,quality,season,episode) {
 async function resolveNative(options, signal) {
   const {seriesId = 'mentalist',season,episode,voice,quality} = options;
   const {items,combined} = await nativePlaylist(options,signal);
-  const choices = voice === 'auto' ? items : items.filter(row => row.voiceStudio === voice);
+  const isGrimm = seriesId === 'grimm';
+  const voiceName = isGrimm ? nativeVoiceName : item => item.voiceStudio;
+  const choices = voice === 'auto' ? items : items.filter(item => voiceName(item) === voice);
   if (!choices.length) throw Error('Для этой серии нет выбранной озвучки. Выбери другую в настройках источника.');
+  const fields = quality === 'fullhd' ? ['mpegFullHdUrl','mpegHighUrl','mpegMediumUrl']
+    : ['mpegHighUrl','mpegMediumUrl','mpegFullHdUrl'];
+  if (isGrimm) {
+    const higher = ['mpeg4kUrl','mpegQhdUrl','mpeg2kUrl'];
+    if (quality === 'fullhd') fields.unshift(...higher);
+    else fields.push(...higher);
+    fields.push('mpegLowUrl','mpegLowestUrl','mpegTinyUrl');
+  }
+  let best, lastError;
   for (const [index,item] of choices.entries()) {
     let media;
     try {
       media = await nativeRequest('/video/' + encodeURIComponent(item.vkId),signal);
     } catch (error) {
-      if (signal?.aborted || index === choices.length - 1) throw error;
+      if (signal?.aborted || (!isGrimm && index === choices.length - 1)) throw error;
+      lastError = error;
       continue;
     }
-    const stream = nativeStream(media?.sources,quality,season,episode);
+    const stream = nativeStream(media?.sources,fields,season,episode);
     if (!stream) continue;
-    const measured = seriesId === 'mentalist' && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
-    const fallback = stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
-      : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
-    return {url:stream.url,combined,label:(item.voiceStudio || 'Наш плеер') + fallback,
+    const rank = fields.indexOf(stream.field);
+    if (!best || rank < best.rank) best = {stream,item,rank};
+    if (!isGrimm || rank === 0) break;
+  }
+  if (best) {
+    const {stream,item} = best;
+    const measured = !isGrimm && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
+    const resolution = {mpeg4kUrl:'4K',mpegQhdUrl:'QHD',mpeg2kUrl:'2K',mpegFullHdUrl:'Full HD',mpegHighUrl:'HD'};
+    const qualityLabel = isGrimm ? ' · ' + (resolution[stream.field] || 'SD')
+      : stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
+        : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
+    return {url:stream.url,combined,label:(voiceName(item) || (isGrimm ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
       metadata:measured ? 'H.264 · видео 1,86 Мбит/с · AAC 262 кбит/с' : ''};
   }
+  if (lastError) throw lastError;
   throw Error('Источник не предоставил доступное видео. Выбери другую озвучку или источник.');
 }

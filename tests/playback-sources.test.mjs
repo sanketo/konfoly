@@ -127,3 +127,20 @@ test('automatic selection can skip a broken voice and unsafe quality, explicit c
   await assert.rejects(grimmProvider({items:null}).resolve(),/Серия недоступна/);
   await assert.rejects(grimmProvider(null).resolve(),/Источник недоступен/);
 });
+
+test('Grimm chooses the best available version while respecting an explicit voice', async () => {
+  const f = grimmProvider({items:[
+    {season:4,episode:11,voiceStudio:'Studio A',vkId:'hd'},
+    {season:4,episode:11,voiceType:'Studio B',vkId:'fullhd'},
+    {season:4,episode:11,voiceType:'Неизвестный',vkId:'unlabeled'}
+  ]},{
+    hd:{sources:{mpegHighUrl:'https://test.okcdn.ru/720.mp4'}},
+    fullhd:{sources:{mpegFullHdUrl:'https://test.okcdn.ru/1080.mp4'}},
+    unlabeled:{sources:{mpegLowUrl:'https://test.okcdn.ru/low.mp4'}}
+  });
+  assert.equal((await f.resolve()).label,'Studio B · Full HD');
+  assert.equal((await f.resolve({voice:'Studio A'})).url,'https://test.okcdn.ru/720.mp4');
+  assert.equal((await f.resolve({voice:'Studio B'})).url,'https://test.okcdn.ru/1080.mp4');
+  assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · HD');
+  await assert.rejects(f.resolve({voice:'Неизвестный'}),/нет выбранной озвучки/);
+});

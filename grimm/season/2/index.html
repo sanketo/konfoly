@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100606">
+<meta name="theme-color" content="#09151b">
 <base href="/">
 <title>Гримм — 2 сезон, список серий | Konfoly</title>
 <meta name="description" content="Эпизоды 2-го сезона сериала «Гримм». Названия и описания серий.">
 <link rel="canonical" href="https://konfoly.duckdns.org/grimm/season/2/">
 <link rel="icon" type="image/svg+xml" sizes="any" href="assets/konfoly-icon.svg">
 <link rel="icon" type="image/png" sizes="96x96" href="assets/konfoly-icon.png">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 <!-- Series data -->
-<script defer src="grimm-data.js?v=1"></script>
+<script defer src="grimm-data.js?v=2"></script>
 <!-- /Series data -->
-<script defer src="site-pages.js?v=3"></script>
-<script defer src="providers.js?v=26"></script>
+<script defer src="site-pages.js?v=4"></script>
+<script defer src="providers.js?v=27"></script>
 <script defer src="platform.js?v=15"></script>
 <script defer src="video-progress.js?v=21"></script>
 <script defer src="video-controls.js?v=22"></script>
@@ -23,13 +23,13 @@
 <script defer src="player-ui.js?v=26"></script>
 <script defer src="telegram-sync.js?v=16"></script>
 <script defer src="select-ui.js?v=17"></script>
-<script defer src="ratings.js?v=30"></script>
+<script defer src="ratings.js?v=31"></script>
 <script defer src="metrica.js?v=3"></script>
 <script defer src="catalog.js?v=3"></script>
 <script defer src="routes.js?v=2"></script>
 <script defer src="viewer-store.js?v=4"></script>
 <script defer src="playback.js?v=3"></script>
-<script defer src="app.js?v=42"></script>
+<script defer src="app.js?v=43"></script>
 </head>
 <body>
 <div id="snow-field" class="snow-field" aria-hidden="true" hidden></div>
@@ -51,14 +51,14 @@
 <div class="hero">
 <div class="hero-copy">
 <div class="hero-heading">
-<h1 class="show-wordmark"><img src="assets/grimm-title.webp" alt="Гримм" width="1200" height="400"></h1>
+<h1 class="show-wordmark"><img src="assets/grimm-title.png" alt="Гримм" width="1144" height="396"></h1>
 <p class="show-title">Grimm</p><p class="eyebrow hero-facts">2011–2017 · Фэнтези · Детектив</p></div>
 <div class="rating-row hero-ratings"><div id="series-ratings" class="rating-list"></div><button id="rate-show" class="rating-action">Моя оценка</button></div>
 <p class="synopsis">Детектив Ник Бёркхардт видит на улицах Портленда существ из старых сказок. От тёти он узнаёт, что унаследовал дар Гриммов — охотников, которые веками выслеживали этих чудовищ.</p>
 <div class="hero-actions"><button id="continue-button" class="filled">▶ Смотреть</button><a class="tonal" href="/grimm/episodes/" data-local-route>Все эпизоды</a></div>
 <p id="continue-info" class="muted">6 сезонов · 123 серии</p>
 </div>
-<div class="hero-poster" style="--poster-art:url('assets/grimm-poster.webp')"><img class="poster" src="assets/grimm-poster.webp" width="620" height="930" alt="Постер сериала «Гримм»" loading="lazy"></div>
+<div class="hero-poster" style="--poster-art:url('assets/grimm-poster.webp?v=2')"><img class="poster" src="assets/grimm-poster.webp?v=2" width="1200" height="2133" alt="Постер сериала «Гримм»" loading="lazy"></div>
 </div>
 <section class="home-library" aria-labelledby="library-heading">
 <div class="section-title"><div><p id="library-summary" class="eyebrow">КАТАЛОГ</p><h2 id="library-heading">Выбрать сезон</h2></div><a href="/grimm/episodes/" class="text-action" data-local-route>Все серии <span class="more-arrow" aria-hidden="true">→</span></a></div>
@@ -143,9 +143,13 @@
 <div class="sheet-heading"><h2 id="sources-title">Источники</h2><form method="dialog"><button class="icon-button" aria-label="Закрыть">×</button></form></div>
 <div class="source-form native-settings">
 <div class="select-field"><label for="voice">Озвучка</label><select id="voice"><option value="auto">Автоматически</option></select></div>
-<div class="select-field"><label for="quality">Качество</label><select id="quality"><option value="fullhd">1080p при наличии</option><option value="hd">720p</option></select></div>
+<div class="select-field"><label for="quality">Качество</label><select id="quality"><option value="fullhd">Лучшее доступное</option><option value="hd">720p</option></select></div>
 </div>
 <p class="muted" role="status" id="voice-status"></p>
+<div class="official-sources muted" aria-label="Официальные площадки">Официальные площадки
+  <a href="https://www.peacocktv.com/watch-online/tv/grimm/5771920406804707112" target="_blank" rel="noopener noreferrer">Peacock</a>
+  <a href="https://www.ivi.tv/watch/grimm" target="_blank" rel="noopener noreferrer">Иви</a>
+</div>
 <div id="provider-list" class="provider-list"></div>
 <form id="source-form" class="source-form">
 <div class="select-field"><label for="source-kind">Тип ссылки</label><select id="source-kind"><option value="video">Прямое видео</option><option value="embed">Разрешённый iframe</option></select></div>

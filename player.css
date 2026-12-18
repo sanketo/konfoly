@@ -133,6 +133,21 @@
  border-color:transparent;backdrop-filter:none;
 }
 .cinema-player .cinema-volume-range{margin:0}
+[data-series=grimm] .cinema-player{
+ --control-glass:#132b35d1;--control-active:#264650ee;--control-focus:#a6e1e4;
+}
+[data-series=grimm] .cinema-player .cinema-seek{
+ background:linear-gradient(to right,#a6e1e4 0 var(--played,0%),#aaa var(--played,0%) var(--buffered,0%),#ffffff52 var(--buffered,0%) 100%) center / 100% 4px no-repeat;
+}
+[data-series=grimm] .cinema-player .cinema-seek::-webkit-slider-thumb{background:#a6e1e4}
+[data-series=grimm] .cinema-player .cinema-seek::-moz-range-thumb{background:#a6e1e4}
+[data-series=grimm] .cinema-player .cinema-controls :is(.cinema-toggle,[aria-pressed=true]){
+ background:#245966ed;color:#def5f5;border-color:#a6e1e466;
+}
+[data-series=grimm] .cinema-player .cinema-controls :is(.cinema-toggle,[aria-pressed=true]):is(:hover,:focus-visible){background:#306b77f5}
+[data-series=grimm] .cinema-speed-options{background:#102830f2;scrollbar-color:#6b9da7 transparent}
+[data-series=grimm] .cinema-boost{background:#13292dcf;border-color:#a6e1e433}
+[data-series=grimm] .cinema-boost span{color:#c6e8eb}
 @container (max-width:560px){
  .cinema-player .cinema-volume-range{display:none}
 }

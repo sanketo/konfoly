@@ -51,6 +51,7 @@ const grimmPages = {
   episodeNoun:'эпизода', seriesNoun:'серии', years:'2011–2017', genre:'Фэнтези · Детектив', counts:[22,22,22,22,22,13],
   homePath:'/grimm/', catalogPath:'/grimm/episodes/',
   tvmaze:'https://www.tvmaze.com/shows/10/grimm',
-  poster:'assets/grimm-poster.webp',
+  // NBC series artwork displayed on the Apple TV listing.
+  poster:'assets/grimm-poster.webp?v=2',
   synopsis:'Детектив Ник Бёркхардт видит на улицах Портленда существ из старых сказок. От тёти он узнаёт, что унаследовал дар Гриммов — охотников, которые веками выслеживали этих чудовищ.'
 };

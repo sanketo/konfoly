@@ -11,7 +11,7 @@ const [template, pageScript] = await Promise.all(['index.html', 'site-pages.js']
 const shows = runInNewContext(pageScript + '\n[mentalistPages,grimmPages]');
 const catalogs = {
   mentalist:['episodes.js?v=13','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
-  grimm:['grimm-data.js?v=1']
+  grimm:['grimm-data.js?v=2']
 };
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -33,7 +33,8 @@ function homeFor(show, seasons) {
     `<a href="${other.homePath}"${other.id === show.id ? ' data-local-route aria-current="true"' : ''}>${escape(other.name)}</a>`
   ).join('\n');
   const files = catalogs[show.id].map(src => `<script defer src="${src}"></script>`).join('\n');
-  const title = show.id === 'grimm' ? ['assets/grimm-title.webp',1200,400] : ['assets/mentalist-title.png?v=17',1450,248];
+  const title = show.id === 'grimm' ? ['assets/grimm-title.png',1144,396] : ['assets/mentalist-title.png?v=17',1450,248];
+  const [posterWidth,posterHeight] = show.id === 'grimm' ? [1200,2133] : [620,930];
   const home = documentFor(template, show.homePath, show.homeMetadata())
     .replace(/data-series="[^"]+"/, `data-series="${show.id}"`)
     .replace(/<!-- Series data -->[\s\S]*?<!-- \/Series data -->/, `<!-- Series data -->\n${files}\n<!-- /Series data -->`)
@@ -47,17 +48,24 @@ function homeFor(show, seasons) {
     .replace(/<p class="eyebrow hero-facts">.*?<\/p>/, `<p class="eyebrow hero-facts">${show.years} · ${show.genre}</p>`)
     .replace(/<p class="synopsis">.*?<\/p>/, `<p class="synopsis">${escape(show.synopsis)}</p>`)
     .replace(/(<p (?:id="continue-info" class="muted"|class="eyebrow catalog-facts")>).*?<\/p>/g, (_, open) => open + show.summary() + '</p>')
-    .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="620" height="930" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
+    .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="${posterWidth}" height="${posterHeight}" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
     .replace(/(<div id="home-seasons" class="season-tiles">)[\s\S]*?<\/div>/, (_, open) => open + '\n' + tiles + '\n</div>')
     .replace(/(<footer>Konfoly <a href=")[^"]+/, (_, open) => open + show.tvmaze);
   if (show.id !== 'grimm') return home;
   return home
+    .replace('<meta name="theme-color" content="#100606">','<meta name="theme-color" content="#09151b">')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">
 ${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.name,alternateName:show.original,
       url:origin + show.homePath,numberOfSeasons:seasons.size,numberOfEpisodes:show.total()},null,2)}
 </script>`)
     .replace(/<select id="voice">.*?<\/select>/, '<select id="voice"><option value="auto">Автоматически</option></select>')
-    .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p>\n<div id="provider-list"')
+    .replace('<option value="fullhd">1080p при наличии</option>', '<option value="fullhd">Лучшее доступное</option>')
+    .replace('<div id="provider-list"', `<p class="muted" role="status" id="voice-status"></p>
+<div class="official-sources muted" aria-label="Официальные площадки">Официальные площадки
+  <a href="https://www.peacocktv.com/watch-online/tv/grimm/5771920406804707112" target="_blank" rel="noopener noreferrer">Peacock</a>
+  <a href="https://www.ivi.tv/watch/grimm" target="_blank" rel="noopener noreferrer">Иви</a>
+</div>
+<div id="provider-list"`)
     .replace('</footer>', ' <a href="https://ru.wikipedia.org/wiki/Список_эпизодов_телесериала_«Гримм»" target="_blank" rel="noopener noreferrer">Названия · Википедия ↗</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></footer>');
 }
 

@@ -1,4 +1,4 @@
-@import url("player.css?v=23");
+@import url("player.css?v=24");
 :root {
  color-scheme:dark;
  --surface:#100606; --container:#1e0f0f; --high:#331d1d; --text:#f7ebeb; --muted:#d1bbba;
@@ -16,6 +16,16 @@
  --primary:#913e46; --on-primary:#fff; --tonal:#ffdadc; --on-tonal:#562029;
  --outline:#836f78; --error:#9d2119; --key:#f6dda6; --on-key:#352100;
  --home-glow:#dd72921c;
+}
+:root[data-series=grimm] {
+ --surface:#09151b; --container:#11262d; --high:#1c3740; --text:#eaf5f5; --muted:#aec9ce;
+ --primary:#8fcfd1; --on-primary:#09272c; --tonal:#21464d; --on-tonal:#d7eeef;
+ --outline:#79a5aa; --key:#ebcd91; --on-key:#2c2313; --home-glow:#4f9ea737;
+}
+:root[data-series=grimm][data-theme=light] {
+ --surface:#eff7f7; --container:#e1eeee; --high:#cfe3e5; --text:#132a32; --muted:#365963;
+ --primary:#235f69; --on-primary:#fff; --tonal:#c8e5e8; --on-tonal:#143b45;
+ --outline:#4a727b; --key:#ecd7a2; --on-key:#2f2511; --home-glow:#4a92932b;
 }
 *{box-sizing:border-box}
 html{overflow-x:clip;touch-action:manipulation}
@@ -62,8 +72,12 @@ main{width:min(100%,1280px);margin:auto;padding:12px var(--space) 0;container-ty
 .hero-copy{min-width:0}
 .show-wordmark{width:min(100%,540px);margin:12px 0 6px}
 [data-series=grimm] .show-wordmark{width:min(100%,390px)}
+[data-series=grimm] .hero{background:linear-gradient(125deg,var(--container) 36%,var(--surface))}
+[data-series=grimm] .hero .poster{aspect-ratio:9/16;max-height:none;object-fit:contain}
+[data-series=grimm] .screen-empty button{background:var(--primary);color:var(--on-primary)}
 .show-wordmark img{display:block;width:100%;height:auto}
 :root:not([data-theme=light]) .show-wordmark img{filter:brightness(0) invert(1)}
+:root[data-series=grimm] .show-wordmark img{filter:drop-shadow(0 2px 6px #09151b43)}
 .show-title{color:var(--muted);font-size:clamp(.9rem,2vw,1.35rem)}
 .synopsis{max-width:48ch;margin-top:16px}
 .hero-actions,.filters,.watch-nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px}
@@ -190,11 +204,12 @@ footer{color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-betw
 .resume-action{margin:0 0 12px;text-align:left;min-height:48px;max-inline-size:100%;overflow-wrap:anywhere}
 .episode-placeholder{aspect-ratio:16/9}
 [data-series=grimm] .episode-placeholder{
- background:linear-gradient(#10060647,#10060688),url(assets/grimm-forest.webp) center / cover;
+ background:linear-gradient(#09151b47,#09151b88),url(assets/grimm-forest.webp) center / cover;
  color:#fff6f6;font-variant-numeric:tabular-nums;text-shadow:0 2px 6px #100606;
 }
 #voice-status{font-size:.87rem}
 #voice-status:empty{display:none}
+.official-sources{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin-top:12px}
 .episode-copy .episode-name,.episode-copy .episode-summary{
  display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;
 }

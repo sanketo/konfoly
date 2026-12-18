@@ -56,6 +56,18 @@ test('Grimm home, catalog and boundary episodes stay in this series', () => {
   assert.equal(redirect,'https://example.org/grimm/season/6/?episode=13&miniapp=1');
 });
 
+test('season header uses IMDb episode averages, separate from individual TVmaze scores', () => {
+  const {seasonRating,seasonRatingSource} = runInNewContext(
+    read('grimm-data.js') + '\n' + read('ratings.js') + '\n({seasonRating,seasonRatingSource})');
+  assert.equal(seasonRatingSource,'IMDb');
+  assert.equal(seasonRating(2).score,8.2);
+  for (const [index,count] of catalog.counts.entries()) {
+    const snapshot = seasonRating(index + 1);
+    assert.equal(snapshot.count,count);
+    assert.equal(snapshot.total,count);
+  }
+});
+
 test('generated documents expose both shows and ship only the active catalog', () => {
   const sitemap = read('sitemap.txt').trim().split('\n').map(link => new URL(link).pathname);
   assert.equal(new Set(sitemap).size,17);

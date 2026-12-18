@@ -148,6 +148,12 @@ const importanceCatalog = {};
 const externalRatingData = {
   date:'2026-12-16',
   series:{imdb:{id:'tt1830617',score:7.9,votes:143000,rounded:true},kinopoisk:{id:582314,score:7.9,votes:230997}},
+  // Rounded episode averages from the IMDb ratings chart, with coverage for each season.
+  seasonRatingSource:'IMDb',
+  seasonRatings:[
+    {score:8.0,count:22},{score:8.2,count:22},{score:8.3,count:22},
+    {score:8.3,count:22},{score:8.1,count:22},{score:8.3,count:13}
+  ],
   episodeSource:'TVmaze',
   episodes:{}
 };
