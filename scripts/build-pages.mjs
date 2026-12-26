@@ -95,22 +95,13 @@ function catalogPage(home, show, seasons, season, items) {
     .replace('<div id="episodes" class="episodes"></div>', () => `<div id="episodes" class="episodes">\n${cards}\n</div>`);
 }
 
-const cards = shows.map(show => `<a class="cover" href="${show.homePath}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
-  <img src="${show.poster}" alt="" loading="lazy" width="400" height="600">
-  <strong>${escape(show.name)}</strong><small>${show.years} · ${show.counts.length} ${show.summary().split(' ')[1]}</small>
-</a>`).join('\n');
-const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
-  .replace('data-series="mentalist"','class="landing"')
-  .replace(/<title>.*?<\/title>/,'<title>Сериалы | konfoly</title>')
-  .replace(/<meta name="description".*/, '<meta name="description" content="Коллекция сериалов Konfoly. Сезоны, эпизоды и личный прогресс просмотра.">')
-  + '<script defer src="landing.js?v=1"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
-  + template.match(/<header[\s\S]*?<\/header>/)[0]
-  + '<main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div></main></body></html>\n';
-const pages = new Map([['/',landing]]);
+const scores = new Map();
+const pages = new Map();
 let total = 0;
 for (const {id} of shows) {
   const files = await Promise.all(catalogs[id].map(name => read(name.split('?')[0])));
-  const {show, episodes} = runInNewContext([...files,pageScript,`({show:allShows.find(s=>s.id==="${id}"), episodes:episodeCatalog})`].join('\n'));
+  const {show, episodes, score} = runInNewContext([...files,pageScript,`({show:allShows.find(s=>s.id==="${id}"), episodes:episodeCatalog,score:externalRatingData.series.imdb.score})`].join('\n'));
+  scores.set(id,score.toFixed(1).replace('.',','));
   const seasons = Map.groupBy(episodes, item => item.season);
   if (seasons.size !== show.counts.length || show.counts.some((count,i) => seasons.get(i+1)?.length !== count)) {
     throw Error('Проверь количество эпизодов в каталоге ' + id);
@@ -122,6 +113,25 @@ for (const {id} of shows) {
   pages.set(show.path(), catalogPage(home, show, seasons, 0, episodes));
   for (const [season, items] of seasons) pages.set(show.path(season), catalogPage(home, show, seasons, season, items));
 }
+
+const cards = shows.map(show => `<article class="cover" data-id="${show.id}" data-catalog="${show.catalogPath}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
+  <a href="${show.homePath}"><img src="${show.poster}" alt="" loading="lazy" width="400" height="600">
+  <strong>${escape(show.name)}</strong>
+  <small>${show.years}</small><small>${show.summary()}</small></a>
+  <div class="cover-actions"><span>IMDb <b>${scores.get(show.id)}</b></span>
+    <button class="star" aria-pressed="false" aria-label="В избранное · ${escape(show.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 15 9l6.8.9-4.9 4.8 1.2 6.7-6.1-3.2-6.1 3.2 1.2-6.7-4.9-4.8L9 9Z"/></svg></button>
+    <button class="hide-cover" aria-label="Скрыть · ${escape(show.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+</article>`).join('\n');
+const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
+  .replace('data-series="mentalist"','class="landing"')
+  .replace(/<title>.*?<\/title>/,'<title>Сериалы | konfoly</title>')
+  .replace(/<meta name="description".*/, '<meta name="description" content="Коллекция сериалов Konfoly. Сезоны, эпизоды и личный прогресс просмотра.">')
+  + '<script defer src="snow.js?v=1"></script><script defer src="landing.js?v=2"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
+  + template.match(/<header[\s\S]*?<\/header>/)[0]
+  + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')
+  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button></main></body></html>\n';
+pages.set('/',landing);
 
 await Promise.all([...pages].map(async ([path, html]) => {
   const output = resolve(root, '.' + path, 'index.html');

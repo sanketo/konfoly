@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const series = allShows.find(show => show.id === document.documentElement.dataset.series);
+try { localStorage.setItem('konfoly-last-series',series.id); } catch {}
 const providers = providersFor(series.id);
 const progressKey = series.id + '-progress-v1';
 const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog, series);
@@ -599,27 +600,7 @@ $('theme-toggle').onclick = () => {
     [{rotate:'-180deg',opacity:.35},{rotate:'0deg',opacity:1}],{duration:280,easing:'ease-out'});
   $('theme').onchange({target:$('theme')});
 };
-function applyNewYear() {
-  document.documentElement.dataset.newYear = String(preferences.newYear);
-  const field = $('snow-field');
-  field.hidden = !preferences.newYear;
-  if (!preferences.newYear) {
-    field.replaceChildren();
-    return;
-  }
-  field.replaceChildren(...Array.from({length:160},() => {
-    const flake = make('span','snowflake');
-    const duration = 16 + Math.random() * 20;
-    flake.style.setProperty('--snow-x',(Math.random() * 100) + '%');
-    flake.style.setProperty('--snow-y',(Math.random() * 100) + '%');
-    flake.style.setProperty('--snow-size',(2.3 + Math.random() * 2.4) + 'px');
-    flake.style.setProperty('--snow-opacity',.19 + Math.random() * .25);
-    flake.style.setProperty('--snow-drift',(Math.random() * 44 - 22) + 'px');
-    flake.style.setProperty('--snow-duration',duration + 's');
-    flake.style.setProperty('--snow-delay',(-Math.random() * duration) + 's');
-    return flake;
-  }));
-}
+function applyNewYear() { renderSnow(preferences.newYear); }
 $('new-year').checked = preferences.newYear;
 $('new-year').onchange = event => {
   preferences.newYear = event.target.checked;

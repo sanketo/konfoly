@@ -428,7 +428,24 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 .shelf + #results{margin:12px 0 0;font-size:.86rem;font-variant-numeric:tabular-nums}
 /* Shared artwork slots keep tall wordmarks and portrait posters within the grid. */
-.hero .show-wordmark img{aspect-ratio:1450/248;object-fit:contain;object-position:left center}
+.hero .show-wordmark{position:relative;aspect-ratio:1450/248}
+.hero .show-wordmark img{position:absolute;bottom:0;left:var(--logo-left,0%);width:100%;height:var(--logo-height,100%);object-fit:contain;object-position:left bottom}
+/* Account for transparent padding without stretching or clipping the artwork. */
+:root:not([data-series=mentalist]) .show-wordmark{--logo-height:132%}
+:root[data-series=dexter]{--logo-left:-8.8%}
+:root[data-series=new-blood]{--logo-left:-12%}
+:root[data-series=original-sin]{--logo-left:-10%}
+:root[data-series=lost]{--logo-left:-7%}
+:root[data-series=the-wire]{--logo-left:-5.5%}
+:root[data-series=slow-horses]{--logo-left:-8.5%}
+:root[data-series=castle]{--logo-left:-11.5%}
+:root:is([data-series=skins],[data-series=prodigal-son]){--logo-left:-1.5%}
+:root:is([data-series=ted-lasso],[data-series=white-collar],[data-series=tokyo-ghoul],[data-series=twin-peaks]) .hero .show-wordmark img{
+ height:auto;bottom:50%;transform:translateY(50%);
+}
+:root:is([data-series=resurrection],[data-series=sneaky-pete],[data-series=person-of-interest],[data-series=hellsing]) .hero .show-wordmark img{
+ height:auto;bottom:79%;transform:translateY(50%);width:86%;
+}
 :root[data-theme=light] .show-wordmark img{filter:brightness(0)}
 :root[data-series][style*="--accent"]{
  --surface:color-mix(in srgb,var(--accent) 10%,#08090c);
@@ -448,7 +465,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  --text:#19171d;--muted:#49454f;--outline:#716c78;
 }
 .landing main{padding-block:24px 60px}
-.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:22px 16px;margin-top:24px}
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr));gap:16px 12px;margin-top:24px}
 .cover{display:flex;flex-direction:column;position:relative;overflow:hidden;border-radius:20px;text-decoration:none;color:var(--text);background:linear-gradient(155deg,var(--container) 58%,color-mix(in srgb,var(--accent) 30%,var(--container)))}
 .cover img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;object-position:center top}
 .cover strong{margin:14px 14px 6px;line-height:1.25}
@@ -469,3 +486,21 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  .hero .synopsis{min-height:6lh}
 }
 .covers{grid-auto-rows:1fr}
+.landing:not([data-theme=light]){--surface:#151316;--container:#211f23;--tonal:#502e36;--muted:#cdc1c6;--primary:#ffb4b6;--on-primary:#541c23}
+.landing main{padding-bottom:100px}
+.cover>a{display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit}
+.cover strong{min-height:2.5em;margin-bottom:4px}
+.cover small{margin-block:0;line-height:1.55}
+.cover-actions{display:flex;align-items:center;margin:3px 4px 5px 14px;gap:1px;color:var(--muted);font-size:.8rem}
+.cover-actions span{margin-right:auto}
+.cover-actions b{color:var(--text)}
+.cover-actions button{background:transparent;color:inherit;display:grid;place-items:center;padding:0;width:38px;min-height:40px}
+.cover-actions svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.star[aria-pressed=true] svg{color:white;fill:white;filter:drop-shadow(0 0 4px #fff6)}
+[data-theme=light] .star[aria-pressed=true] svg{filter:drop-shadow(0 1px 3px #31203399)}
+#restore{margin-top:22px}
+@media(max-width:600px){
+ .cover-actions{margin-left:10px;font-size:.73rem}
+ .cover-actions button{width:32px}
+ .cover small{font-size:.74rem}
+}
