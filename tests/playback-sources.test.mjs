@@ -24,7 +24,7 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}, episodeRe
   };
   let fail;
   const {createPlayback,resolveNative} = runInNewContext(code + '\n({createPlayback,resolveNative})',{
-    URL,episodeReserves,location:{origin:"https://konfoly.pages.dev"},AbortController,setTimeout,clearTimeout,document:{},$,make,playbackTime:String,
+    URL,episodeReserves,location:{origin:"https://konfoly.duckdns.org"},AbortController,setTimeout,clearTimeout,document:{},$,make,playbackTime:String,
     fetch: async url => {
       const path = new URL(url).pathname;
       calls.push(path);

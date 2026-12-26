@@ -1,4 +1,4 @@
-# [Konfoly](https://konfoly.pages.dev/)
+# [Konfoly](https://konfoly.duckdns.org/)
 
 ## Локальный запуск
 
