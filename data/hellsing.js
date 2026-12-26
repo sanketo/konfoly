@@ -16,3 +16,15 @@ const episodeCatalog=[
 {"season":1,"episode":12,"title":"Total Destruction","airdate":"2002-01-09","image":"https://static.tvmaze.com/uploads/images/medium_landscape/647/1619266.jpg"},
 {"season":1,"episode":13,"title":"Hellfire","airdate":"2002-01-16","image":"https://static.tvmaze.com/uploads/images/medium_landscape/647/1619267.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',398479],
+  '1:3':['important','m',398481],
+  '1:5':['key','B',398483],
+  '1:6':['key','B',398484],
+  '1:9':['important','m',398487],
+  '1:10':['important','d',398488],
+  '1:11':['key','M',398489],
+  '1:12':['important','b',398490],
+  '1:13':['key','F',398491]
+};

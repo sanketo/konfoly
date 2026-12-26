@@ -51,3 +51,36 @@ const episodeCatalog=[
 {"season":3,"episode":17,"title":"The Return, Part 17","airdate":"2017-09-03","image":"https://static.tvmaze.com/uploads/images/medium_landscape/126/316162.jpg"},
 {"season":3,"episode":18,"title":"The Return, Part 18","airdate":"2017-09-03","image":"https://static.tvmaze.com/uploads/images/medium_landscape/126/316163.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',11334],
+  '1:2':['important','m',11336],
+  '1:3':['key','M',11337],
+  '1:5':['important','m',11339],
+  '1:6':['key','M',11340],
+  '1:7':['important','p',11341],
+  '1:8':['key','F',11342],
+  '2:1':['key','P',11343],
+  '2:2':['important','m',11345],
+  '2:6':['important','p',11349],
+  '2:7':['key','M',11350],
+  '2:8':['important','b',11351],
+  '2:9':['key','B',11352],
+  '2:14':['important','m',11357],
+  '2:16':['important','d',11359],
+  '2:18':['important','m',11361],
+  '2:20':['important','p',11363],
+  '2:21':['key','B',11364],
+  '2:22':['key','F',11365],
+  '3:1':['key','A',1033061],
+  '3:2':['key','B',1037250],
+  '3:3':['key','M',1051190],
+  '3:7':['important','m',1157776],
+  '3:8':['key','D',1157777],
+  '3:11':['important','m',1157780],
+  '3:14':['important','m',1157783],
+  '3:15':['important','p',1157784],
+  '3:16':['key','B',1157785],
+  '3:17':['key','B',1157786],
+  '3:18':['key','F',1157787]
+};

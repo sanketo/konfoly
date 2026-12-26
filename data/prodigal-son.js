@@ -36,3 +36,26 @@ const episodeCatalog=[
 {"season":2,"episode":12,"title":"Sun and Fun","airdate":"2021-05-11","image":"https://static.tvmaze.com/uploads/images/medium_landscape/315/789563.jpg"},
 {"season":2,"episode":13,"title":"The Last Weekend","airdate":"2021-05-18","image":"https://static.tvmaze.com/uploads/images/medium_landscape/318/796733.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',1674639],
+  '1:2':['important','d',1715197],
+  '1:5':['key','D',1727154],
+  '1:7':['important','m',1739063],
+  '1:9':['important','p',1752846],
+  '1:10':['key','B',1756438],
+  '1:11':['key','B',1760203],
+  '1:15':['important','d',1800047],
+  '1:17':['important','m',1812509],
+  '1:19':['key','B',1826893],
+  '1:20':['key','F',1827654],
+  '2:1':['key','P',1968077],
+  '2:4':['important','m',2010573],
+  '2:6':['key','D',2017708],
+  '2:7':['important','c',2029615],
+  '2:9':['important','p',2055708],
+  '2:10':['key','M',2055709],
+  '2:11':['important','b',2055710],
+  '2:12':['key','B',2055711],
+  '2:13':['key','F',2055712]
+};

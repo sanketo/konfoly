@@ -39,3 +39,30 @@ test('Twin Peaks revival uses its own season numbering',async()=>{
   await playlist({seriesId:'twin-peaks',season:3,episode:18});
   assert.match(path,/id=843207&aggr=kp&ep=18&sn=1/);
 });
+
+test('story markers match real episodes and respect personal choices across all new shows',()=>{
+  let total = 0;
+  for (const show of shows.filter(s=>s.queryRoutes)) {
+    const html = read(show.id+'/index.html');
+    const files = [...html.matchAll(/<script defer src="(data\/[^?]+|story-notes.js)\?/g)].map(m=>m[1]);
+    assert.deepEqual(files,['data/'+show.id+'.js','story-notes.js']);
+    const {catalog,markers} = runInNewContext([common,...files.map(read),
+      '({catalog:createCatalog(episodeCatalog,episodeTitlesRu,importanceCatalog,show),markers:storyMarkers})'
+    ].join('\n'),{show});
+    const rows = catalog.search({importantOnly:true}).rows;
+    assert.equal(rows.length,Object.keys(markers).length);
+    for(const season of catalog.counts.keys()){
+      const levels = rows.filter(e=>e.season===season+1).map(e=>catalog.classify(e,{}).importance);
+      assert.ok(levels.includes('important') && levels.includes('key'),show.id);
+    }
+    for (const item of rows) {
+      const info = catalog.classify(item,{});
+      assert.ok(info.importanceReason);
+      assert.match(info.source,/^https:\/\/www\.tvmaze\.com\/episodes\/\d+$/);
+    }
+    const overrides = {[catalog.key(rows[0])]:'regular'};
+    assert.equal(catalog.search({importantOnly:true,overrides}).rows.length,rows.length-1);
+    total += catalog.byId.size;
+  }
+  assert.equal(total,993);
+});

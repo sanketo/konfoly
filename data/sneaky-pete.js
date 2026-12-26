@@ -33,3 +33,27 @@ const episodeCatalog=[
 {"season":3,"episode":9,"title":"The Mask Drop","airdate":"2019-05-10","image":"https://static.tvmaze.com/uploads/images/medium_landscape/195/489874.jpg"},
 {"season":3,"episode":10,"title":"The Brooklyn Potash","airdate":"2019-05-10","image":"https://static.tvmaze.com/uploads/images/medium_landscape/195/489875.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',202959],
+  '1:2':['important','p',1016038],
+  '1:5':['key','D',1016041],
+  '1:7':['important','m',1016043],
+  '1:8':['important','p',1016044],
+  '1:9':['key','B',1016045],
+  '1:10':['key','F',1016046],
+  '2:1':['key','P',1397212],
+  '2:2':['important','m',1422306],
+  '2:4':['key','D',1422308],
+  '2:6':['important','m',1422313],
+  '2:8':['key','M',1422316],
+  '2:9':['important','b',1422317],
+  '2:10':['key','F',1422318],
+  '3:1':['key','A',1514684],
+  '3:3':['important','c',1654004],
+  '3:5':['key','M',1654006],
+  '3:7':['important','c',1654008],
+  '3:8':['important','m',1654009],
+  '3:9':['key','B',1654010],
+  '3:10':['key','F',1654011]
+};

@@ -9,3 +9,11 @@ const episodeCatalog=[
 {"season":1,"episode":5,"title":"The Place I Lie","airdate":"2022-07-29","image":"https://static.tvmaze.com/uploads/images/medium_landscape/416/1041660.jpg"},
 {"season":1,"episode":6,"title":"You Promised","airdate":"2022-08-05","image":"https://static.tvmaze.com/uploads/images/medium_landscape/417/1043777.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',2306331],
+  '1:2':['important','p',2306332],
+  '1:4':['important','c',2306334],
+  '1:5':['key','D',2306335],
+  '1:6':['key','F',2306336]
+};

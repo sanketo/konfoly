@@ -23,3 +23,20 @@ const episodeCatalog=[
 {"season":2,"episode":9,"title":"Credit Where Credit Is Due","airdate":"2026-12-25","image":"https://static.tvmaze.com/uploads/images/medium_landscape/659/1647778.jpg"},
 {"season":2,"episode":10,"title":"Now You See Me","airdate":"2027-01-01","image":"assets/shows/resurrection.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','P',3219795],
+  '1:3':['important','c',3221120],
+  '1:4':['key','M',3221121],
+  '1:6':['important','m',3221123],
+  '1:8':['key','M',3221125],
+  '1:9':['important','b',3221126],
+  '1:10':['key','F',3221127],
+  '2:1':['key','A',3748281],
+  '2:3':['important','m',3786606],
+  '2:5':['key','D',3791166],
+  '2:7':['important','p',3791168],
+  '2:8':['key','M',3791169],
+  '2:9':['important','b',3791170],
+  '2:10':['key','F',3791179]
+};

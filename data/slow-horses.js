@@ -39,3 +39,34 @@ const episodeCatalog=[
 {"season":6,"episode":5,"title":"Sayonara","airdate":"2026-10-14","image":"https://static.tvmaze.com/uploads/images/medium_landscape/646/1615055.jpg"},
 {"season":6,"episode":6,"title":"Judgment Day","airdate":"2026-10-21","image":"https://static.tvmaze.com/uploads/images/medium_landscape/646/1615058.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',2270552],
+  '1:3':['key','M',2270554],
+  '1:5':['important','b',2270556],
+  '1:6':['key','F',2270557],
+  '2:1':['key','A',2403834],
+  '2:3':['important','d',2406246],
+  '2:4':['key','M',2406247],
+  '2:5':['important','b',2406248],
+  '2:6':['key','F',2406249],
+  '3:1':['key','A',2649160],
+  '3:2':['important','p',2649161],
+  '3:4':['key','D',2649234],
+  '3:5':['important','b',2649235],
+  '3:6':['key','F',2649236],
+  '4:1':['key','A',2930557],
+  '4:3':['key','D',2930563],
+  '4:4':['important','c',2930565],
+  '4:5':['important','b',2930566],
+  '4:6':['key','F',2930567],
+  '5:1':['key','A',3267455],
+  '5:3':['key','M',3267474],
+  '5:5':['important','b',3267481],
+  '5:6':['key','F',3267485],
+  '6:1':['key','A',3643494],
+  '6:2':['key','M',3643506],
+  '6:4':['important','m',3643508],
+  '6:5':['important','b',3643509],
+  '6:6':['key','F',3643510]
+};

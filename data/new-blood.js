@@ -13,3 +13,14 @@ const episodeCatalog=[
 {"season":1,"episode":9,"title":"The Family Business","airdate":"2022-01-02","image":"https://static.tvmaze.com/uploads/images/medium_landscape/387/968949.jpg"},
 {"season":1,"episode":10,"title":"Sins of the Father","airdate":"2022-01-09","image":"https://static.tvmaze.com/uploads/images/medium_landscape/388/971762.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',2211888],
+  '1:2':['important','p',2211889],
+  '1:4':['key','C',2211891],
+  '1:5':['important','d',2211892],
+  '1:6':['key','M',2211893],
+  '1:8':['important','b',2211896],
+  '1:9':['key','D',2211951],
+  '1:10':['key','F',2211960]
+};

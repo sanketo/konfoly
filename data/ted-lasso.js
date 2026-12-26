@@ -47,3 +47,36 @@ const episodeCatalog=[
 {"season":4,"episode":9,"title":"Mae Rides the Bus","airdate":"2026-09-30","image":"https://static.tvmaze.com/uploads/images/medium_landscape/642/1606739.jpg"},
 {"season":4,"episode":10,"title":"Being Alive","airdate":"2026-10-07","image":"https://static.tvmaze.com/uploads/images/medium_landscape/644/1612050.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',1874762],
+  '1:2':['important','c',1914171],
+  '1:5':['key','D',1917295],
+  '1:6':['important','c',1920658],
+  '1:7':['important','c',1924502],
+  '1:9':['key','C',1931405],
+  '1:10':['key','F',1937602],
+  '2:1':['key','A',2075166],
+  '2:2':['important','c',2132225],
+  '2:5':['key','C',2147114],
+  '2:6':['important','d',2151080],
+  '2:8':['key','M',2161174],
+  '2:10':['important','d',2172163],
+  '2:11':['important','b',2172941],
+  '2:12':['key','F',2172942],
+  '3:1':['key','A',2489841],
+  '3:3':['important','m',2490068],
+  '3:4':['important','p',2490069],
+  '3:6':['key','D',2490071],
+  '3:7':['key','M',2490072],
+  '3:9':['important','c',2490074],
+  '3:11':['important','b',2490077],
+  '3:12':['key','F',2490079],
+  '4:1':['key','A',3605505],
+  '4:2':['important','p',3605508],
+  '4:3':['key','M',3605509],
+  '4:5':['important','m',3605511],
+  '4:8':['key','C',3605514],
+  '4:9':['important','p',3605515],
+  '4:10':['key','F',3605516]
+};

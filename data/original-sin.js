@@ -13,3 +13,13 @@ const episodeCatalog=[
 {"season":1,"episode":9,"title":"Blood Drive","airdate":"2025-02-07","image":"https://static.tvmaze.com/uploads/images/medium_landscape/555/1387646.jpg"},
 {"season":1,"episode":10,"title":"Code Blues","airdate":"2025-02-14","image":"https://static.tvmaze.com/uploads/images/medium_landscape/556/1390488.jpg"}
 ];
+// Editorial markers by season:episode — category, spoiler-free note code and TVmaze episode ID.
+const storyMarkers = {
+  '1:1':['key','A',3003167],
+  '1:2':['important','d',3038050],
+  '1:5':['key','D',3061640],
+  '1:7':['key','M',3061642],
+  '1:8':['important','d',3061643],
+  '1:9':['important','b',3061644],
+  '1:10':['key','F',3061645]
+};
