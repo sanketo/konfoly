@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           import json, subprocess, os, time, urllib.request as http
           from urllib.parse import urlsplit
-          host = 'konfoly.pages.dev'
+          host = 'konfoly.duckdns.org'
           base = 'https://' + host + '/'
           key = 'd228df2882c89405707d71115b52615c'
           before = os.getenv('BEFORE')

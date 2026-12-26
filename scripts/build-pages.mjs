@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const origin = 'https://konfoly.pages.dev';
+const origin = 'https://konfoly.duckdns.org';
 const read = file => readFile(resolve(root, file), 'utf8');
 const [template, pageScript] = await Promise.all([read('scripts/show.html'),Promise.all(['library.js','site-pages.js'].map(read)).then(parts=>parts.join('\n'))]);
 const shows = runInNewContext(pageScript + '\nallShows');
