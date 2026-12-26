@@ -79,7 +79,7 @@ test('generated documents expose both shows and ship only the active catalog', (
     assert.equal(html.includes('src="episodes.js?'),!grimm);
     assert.ok(!html.includes('series-switch'));
     assert.ok(html.includes('href="/"'));
-    assert.ok(html.includes('rel="canonical" href="https://konfoly.duckdns.org' + path + '"'));
+    assert.ok(html.includes('rel="canonical" href="https://konfoly.pages.dev' + path + '"'));
     if (!grimm) continue;
     assert.doesNotMatch(html,/Патрик Джейн|ТВ3|mentalist-poster|\/mentalist\/|151 серия/);
     const season = Number(path.match(/season\/(\d+)/)?.[1]);
