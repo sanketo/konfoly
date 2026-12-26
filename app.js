@@ -202,6 +202,11 @@ window.addEventListener('storage', event => {
   if (page === 'watch') paintFavorite($('save-episode'), current);
 });
 
+function premiere(item) {
+  return item.airdate > new Date().toISOString().slice(0,10)
+    ? ' · Премьера ' + item.airdate.split('-').reverse().join('.') : '';
+}
+
 function renderCatalog() {
   $('catalog-title').textContent = series.metadata(catalogSeason).heading;
   const rail = $('seasons');
@@ -291,7 +296,7 @@ function episodeCard(item) {
   link.append(image);
   const copy = make('div','episode-copy');
   const record = historyFor(item);
-  copy.append(make('strong',null,'С' + item.season + ' · Серия ' + item.episode));
+  copy.append(make('strong',null,'С' + item.season + ' · Серия ' + item.episode + premiere(item)));
   const name = visibleTitle(item);
   copy.append(make('h2','episode-name',name || 'Название скрыто'));
   if (item.description) copy.append(make('p','episode-summary',item.description));
@@ -420,7 +425,7 @@ function renderEpisodePlot(item) {
 function renderWatch() {
   paintFavorite($('save-episode'), current);
   const index = episodeCatalog.indexOf(current);
-  $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode;
+  $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode + premiere(current);
   const title = visibleTitle(current);
   $('episode-title').textContent = title || 'Серия ' + current.episode;
   const original = $('episode-title-original');
@@ -547,6 +552,16 @@ function openSources(form = null) {
     }
     return row;
   }));
+  const official = officialSource(series,current);
+  if (official) {
+    const row = make('div','official-sources muted');
+    const link = make('a',null,official.label + ' на Apple TV ↗');
+    link.href = official.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    row.append(link,' · Доступ зависит от региона и подписки');
+    $('provider-list').prepend(row);
+  }
   openSheet('sources-dialog');
   if (form) showSourceForm(form);
 }

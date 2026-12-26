@@ -39,3 +39,35 @@ test('Twin Peaks revival uses its own season numbering',async()=>{
   await playlist({seriesId:'twin-peaks',season:3,episode:18});
   assert.match(path,/id=843207&aggr=kp&ep=18&sn=1/);
 });
+
+test('specials have unique TVmaze pages and appear in the correct catalog',()=>{
+  const specials = JSON.parse(read('data/specials.json'));
+  assert.equal(new Set(specials.map(item=>item.url)).size,specials.length);
+  for (const item of specials) {
+    const show = shows.find(s=>s.id === item.show);
+    assert.ok(show && item.title);
+    assert.match(item.url,/^https:\/\/www\.tvmaze\.com\/episodes\/\d+\//);
+    assert.equal(new Date(item.airdate).toISOString().slice(0,10),item.airdate);
+    const html = read(show.catalogPath.split('?')[0].slice(1)+'index.html');
+    assert.equal(html.split('href="'+item.url+'"').length,2);
+  }
+});
+
+test('official fallbacks match the provider snapshot and exact episode links',()=>{
+  const {officialSource,missingFromPlaylist} = runInNewContext(common+'\n({officialSource,missingFromPlaylist})');
+  for (const show of shows) {
+    show.counts.forEach((count,index)=>{
+      for (let episode=1;episode<=count;episode++) {
+        const item = {season:index+1,episode};
+        const source = officialSource(show,item);
+        assert.equal(Boolean(source),missingFromPlaylist(show.id,item));
+        if (!source) continue;
+        const url = new URL(source.url);
+        assert.equal(url.origin,'https://tv.apple.com');
+        if (url.pathname.includes('/episode/')) {
+          assert.equal(show.appleEpisode,item.season+':'+episode);
+        }
+      }
+    });
+  }
+});

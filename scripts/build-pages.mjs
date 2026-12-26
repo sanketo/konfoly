@@ -26,6 +26,17 @@ function documentFor(html, path, metadata) {
     .replace(/class="skip" href="[^"]*"/, `class="skip" href="${path}#content"`);
 }
 
+// TVmaze specials have no regular episode number or matching provider key.
+const specials = JSON.parse(await read('data/specials.json'));
+function specialsFor(show) {
+  const entries = specials.filter(item => item.show === show.id);
+  if (!entries.length) return '';
+  const links = entries.map(({title,airdate,url}) =>
+    `<li><time datetime="${airdate}">${airdate.split('-').reverse().join('.')}</time> · <a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(title)} ↗</a></li>`
+  ).join('\n');
+  return `<details class="official-sources"><summary>Спецвыпуски (${entries.length})</summary><p>Даты и описания на TVmaze · CC BY-SA 4.0</p><ul>${links}</ul></details>`;
+}
+
 function homeFor(show, seasons) {
   const tiles = [...seasons].map(([season, items]) =>
     `<a class="season-tile" href="${show.path(season)}" data-local-route><strong>${String(season).padStart(2, '0')}</strong><small>Сезон · ${items.length}</small></a>`
@@ -40,6 +51,7 @@ function homeFor(show, seasons) {
     .replace('href="/" data-local-route="home"', `href="${show.homePath}" data-local-route="home"`)
     .replaceAll('href="/#', `href="${show.homePath}#`)
     .replaceAll('href="/mentalist/"', `href="${show.path()}"`)
+    .replace('<button id="catalog-continue"', () => specialsFor(show) + '<button id="catalog-continue"')
     .replace(/<h1 class="show-wordmark">.*?<\/h1>/, `<h1 class="show-wordmark"><img src="${title[0]}" alt="${show.name}" width="${title[1]}" height="${title[2]}"></h1>`)
     .replace(/<p class="show-title">.*?<\/p>/, `<p class="show-title">${show.original}</p>`)
     .replace(/<p class="eyebrow hero-facts">.*?<\/p>/, `<p class="eyebrow hero-facts">${show.years} · ${show.genre}</p>`)
@@ -105,6 +117,11 @@ for (const {id} of shows) {
   const seasons = Map.groupBy(episodes, item => item.season);
   if (seasons.size !== show.counts.length || show.counts.some((count,i) => seasons.get(i+1)?.length !== count)) {
     throw Error('Проверь количество эпизодов в каталоге ' + id);
+  }
+  for (const [season, items] of seasons) {
+    if (items.some((item,index) => item.episode !== index + 1)) {
+      throw Error(`Пропуск, повтор или неверный порядок серий: ${id}, сезон ${season}`);
+    }
   }
   const home = homeFor(show, seasons);
   pages.set(show.homePath, home);
