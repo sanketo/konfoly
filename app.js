@@ -552,16 +552,6 @@ function openSources(form = null) {
     }
     return row;
   }));
-  const official = officialSource(series,current);
-  if (official) {
-    const row = make('div','official-sources muted');
-    const link = make('a',null,official.label + ' на Apple TV ↗');
-    link.href = official.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    row.append(link,' · Доступ зависит от региона и подписки');
-    $('provider-list').prepend(row);
-  }
   openSheet('sources-dialog');
   if (form) showSourceForm(form);
 }

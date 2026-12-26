@@ -144,3 +144,36 @@ test('Grimm chooses the best available version while respecting an explicit voic
   assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · HD');
   await assert.rejects(f.resolve({voice:'Неизвестный'}),/нет выбранной озвучки/);
 });
+
+test('season fallback uses only the requested episode and original voice',async()=>{
+  const requests = [];
+  const {resolveNative} = runInNewContext(code+'\n({resolveNative})',{URL,fetch:async href=>{
+    const url = new URL(href);
+    requests.push(url);
+    const rows = [
+      {season:4,episode:10,vkId:'adjacent',voiceStudio:'A'},
+      {season:3,episode:11,vkId:'wrong-season',voiceStudio:'A'},
+      {season:4,episode:11,vkId:'other',voiceStudio:'B'},
+      {season:4,episode:11,vkId:'exact',voiceStudio:'A'}
+    ];
+    return {ok:true,json:async()=>url.pathname.endsWith('/playlist')
+      ? {items:url.searchParams.has('ep') ? [] : rows}
+      : {sources:{mpegHighUrl:'https://ok3-2.vkuser.net/exact.mp4'}}};
+  }});
+  const result = await resolveNative({seriesId:'grimm',season:4,episode:11,voice:'A',quality:'hd'});
+  assert.equal(result.url,'https://ok3-2.vkuser.net/exact.mp4');
+  assert.equal(requests.length,3);
+  assert.equal(requests[1].searchParams.get('sn'),'4');
+  assert.equal(requests[1].searchParams.has('ep'),false);
+  assert.ok(requests[2].pathname.endsWith('/video/exact'));
+});
+
+test('retry skips an unplayable URL and uses another quality of the same video',async()=>{
+  const f = fixture(()=>({items:[{season:1,episode:1,voiceStudio:'TVShows',vkId:'1'}]}),
+    ()=>({sources:{mpegFullHdUrl:'https://test.okcdn.ru/fail.mp4',mpegHighUrl:'https://test.okcdn.ru/hd.mp4'}}));
+  await f.player.launch('native');
+  assert.equal(f.$('screen').firstElementChild.src,'https://test.okcdn.ru/fail.mp4');
+  f.fail('error',4);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(f.$('screen').firstElementChild.src,'https://test.okcdn.ru/hd.mp4');
+});

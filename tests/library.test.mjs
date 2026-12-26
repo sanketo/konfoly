@@ -52,22 +52,3 @@ test('specials have unique TVmaze pages and appear in the correct catalog',()=>{
     assert.equal(html.split('href="'+item.url+'"').length,2);
   }
 });
-
-test('official fallbacks match the provider snapshot and exact episode links',()=>{
-  const {officialSource,missingFromPlaylist} = runInNewContext(common+'\n({officialSource,missingFromPlaylist})');
-  for (const show of shows) {
-    show.counts.forEach((count,index)=>{
-      for (let episode=1;episode<=count;episode++) {
-        const item = {season:index+1,episode};
-        const source = officialSource(show,item);
-        assert.equal(Boolean(source),missingFromPlaylist(show.id,item));
-        if (!source) continue;
-        const url = new URL(source.url);
-        assert.equal(url.origin,'https://tv.apple.com');
-        if (url.pathname.includes('/episode/')) {
-          assert.equal(show.appleEpisode,item.season+':'+episode);
-        }
-      }
-    });
-  }
-});

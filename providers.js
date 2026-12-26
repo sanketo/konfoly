@@ -46,9 +46,14 @@ async function nativePlaylist({seriesId = 'mentalist',season,episode,voice}, sig
   if (!id) throw Error('Для этого сериала нет настроенного источника.');
   const combined = seriesId === 'mentalist' && voice === 'ТВ3' && season === 3 && episode >= 23;
   const number = combined ? 23 : episode;
-  const list = await nativeRequest('/playlist?pub=10428&id=' + id + '&aggr=kp&ep=' + number + '&sn=' + season,signal);
-  const items = Array.isArray(list?.items) ? list.items.filter(row =>
+  const path = '/playlist?pub=10428&id=' + id + '&aggr=kp';
+  const matching = list => Array.isArray(list?.items) ? list.items.filter(row =>
     Number(row?.season) === season && Number(row.episode) === number && row.vkId) : [];
+  let items = matching(await nativeRequest(path + '&ep=' + number + '&sn=' + season,signal));
+  // Try a season listing on an empty result, still requiring an exact match.
+  if (!items.length && !signal?.aborted) {
+    items = matching(await nativeRequest(path + '&sn=' + season,signal));
+  }
   if (!items.length) throw Error('Серия недоступна у этого источника. Попробуй другой источник.');
   return {items,combined};
 }
@@ -58,10 +63,10 @@ function nativeVoiceName(item) {
   return known(item.voiceStudio) || known(item.voiceType);
 }
 
-function nativeStream(streams,fields,season,episode) {
+function nativeStream(streams,fields,season,episode,failedUrl) {
   for (const field of fields) {
     const url = mediaAddress(streams?.[field] || '',season,episode);
-    if (!url) continue;
+    if (!url || url === failedUrl) continue;
     const host = new URL(url).hostname;
     // The provider returns both OK CDN hosts and numbered VK video CDN hosts.
     if (host.endsWith('.okcdn.ru') || /^ok[0-9]+-[0-9]+\.vkuser\.net$/.test(host)) return {url,field};
@@ -84,7 +89,7 @@ async function resolveNative(options, signal) {
     else fields.push(...higher);
     fields.push('mpegLowUrl','mpegLowestUrl','mpegTinyUrl');
   }
-  let best, lastError;
+  let best, previous, lastError;
   for (const [index,item] of choices.entries()) {
     let media;
     try {
@@ -94,12 +99,20 @@ async function resolveNative(options, signal) {
       lastError = error;
       continue;
     }
-    const stream = nativeStream(media?.sources,fields,season,episode);
-    if (!stream) continue;
+    const stream = nativeStream(media?.sources,fields,season,episode,options.failedUrl);
+    if (!stream) {
+      // Preserve the single retry on transient network failures if no alternative exists.
+      if (options.failedUrl && !previous) {
+        const original = nativeStream(media?.sources,fields,season,episode);
+        if (original) previous = {stream:original,item};
+      }
+      continue;
+    }
     const rank = fields.indexOf(stream.field);
     if (!best || rank < best.rank) best = {stream,item,rank};
     if (!dynamicVoices || rank === 0 || (seriesId !== "grimm" && stream.field === "mpegFullHdUrl")) break;
   }
+  best ||= previous;
   if (best) {
     const {stream,item} = best;
     const measured = !dynamicVoices && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
