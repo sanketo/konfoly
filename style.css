@@ -430,7 +430,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 /* Shared artwork slots keep tall wordmarks and portrait posters within the grid. */
 
 .hero .show-wordmark{position:relative;overflow:hidden;aspect-ratio:100/31;margin:0 0 6px}
-.hero .show-wordmark img{position:absolute;height:auto;width:var(--art-width);max-width:none;left:var(--art-left);margin-top:var(--art-top);top:0}
+.hero .show-wordmark img{position:absolute;height:auto;width:var(--art-width,100%);max-width:none;left:var(--art-left,0%);margin-top:var(--art-top,0%);top:0}
 :root[data-series=mentalist] .hero .show-wordmark{aspect-ratio:1450/248;margin:12px 0 6px}
 /* Percentages use the visible bounds of each PNG, relative to the heading width. */
 :root[data-series=dexter]{--art-width:83.56%;--art-left:-13.27%;--art-top:-0.79%}
