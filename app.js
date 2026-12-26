@@ -202,11 +202,6 @@ window.addEventListener('storage', event => {
   if (page === 'watch') paintFavorite($('save-episode'), current);
 });
 
-function premiere(item) {
-  return item.airdate > new Date().toISOString().slice(0,10)
-    ? ' · Премьера ' + item.airdate.split('-').reverse().join('.') : '';
-}
-
 function renderCatalog() {
   $('catalog-title').textContent = series.metadata(catalogSeason).heading;
   const rail = $('seasons');
@@ -296,7 +291,7 @@ function episodeCard(item) {
   link.append(image);
   const copy = make('div','episode-copy');
   const record = historyFor(item);
-  copy.append(make('strong',null,'С' + item.season + ' · Серия ' + item.episode + premiere(item)));
+  copy.append(make('strong',null,'С' + item.season + ' · Серия ' + item.episode));
   const name = visibleTitle(item);
   copy.append(make('h2','episode-name',name || 'Название скрыто'));
   if (item.description) copy.append(make('p','episode-summary',item.description));
@@ -425,7 +420,7 @@ function renderEpisodePlot(item) {
 function renderWatch() {
   paintFavorite($('save-episode'), current);
   const index = episodeCatalog.indexOf(current);
-  $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode + premiere(current);
+  $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode;
   const title = visibleTitle(current);
   $('episode-title').textContent = title || 'Серия ' + current.episode;
   const original = $('episode-title-original');

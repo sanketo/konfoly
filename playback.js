@@ -57,7 +57,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     function reconnect() {
       if (media !== video) return;
       rememberPosition();
-      launch(source,lastPosition,1,source === 'native' && !hasMetadata ? url : undefined);
+      launch(source,lastPosition,1);
     }
     function play() {
       if (reconnectOnResume || (source !== 'file' && hasMetadata && video.error)) reconnect();
@@ -145,7 +145,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
   function configuredSource() {
     return preferences.sources[catalog.key(getEpisode())] || preferences.template;
   }
-  async function launch(id,time = 0,recoveryAttempt = 0,failedUrl) {
+  async function launch(id,time = 0,recoveryAttempt = 0) {
     const current = getEpisode();
     if (id === 'file') { pendingPosition = time; $('file').click(); return; }
     if (id === 'custom' && !configuredSource()) { openSources('custom'); return; }
@@ -162,7 +162,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       screenAction('',null,loading);
       $('source-status').textContent = loading;
       try {
-        const result = await resolveNative({...current,seriesId,failedUrl,voice:preferences.voice,quality:preferences.quality},controller.signal);
+        const result = await resolveNative({...current,seriesId,voice:preferences.voice,quality:preferences.quality},controller.signal);
         if (request !== controller) return;
         mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
         if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
