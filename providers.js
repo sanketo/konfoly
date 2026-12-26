@@ -69,9 +69,11 @@ function nativeStream(streams,fields,season,episode) {
   return null;
 }
 
-async function resolveNative(options, signal) {
+async function resolveNative(options, signal, reserve = null) {
   const {seriesId = 'mentalist',season,episode,voice,quality} = options;
-  const {items,combined} = await nativePlaylist(options,signal);
+  const {items,combined} = reserve
+    ? {items:[reserve],combined:false}
+    : await nativePlaylist(options,signal);
   const dynamicVoices = seriesId !== 'mentalist';
   const voiceName = dynamicVoices ? nativeVoiceName : item => item.voiceStudio;
   const choices = voice === 'auto' ? items : items.filter(item => voiceName(item) === voice);
@@ -102,14 +104,26 @@ async function resolveNative(options, signal) {
   }
   if (best) {
     const {stream,item} = best;
-    const measured = !dynamicVoices && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
+    const measured = !reserve && !dynamicVoices && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
     const resolution = {mpeg4kUrl:'4K',mpegQhdUrl:'QHD',mpeg2kUrl:'2K',mpegFullHdUrl:'Full HD',mpegHighUrl:'HD'};
     const qualityLabel = dynamicVoices ? ' · ' + (resolution[stream.field] || 'SD')
       : stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
         : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
-    return {url:stream.url,combined,label:(voiceName(item) || (dynamicVoices ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
+    return {url:stream.url,combined,label:(voiceName(item) || (dynamicVoices ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel + (reserve ? ' · резерв' : ''),
       metadata:measured ? 'H.264 · видео 1,86 Мбит/с · AAC 262 кбит/с' : ''};
   }
   if (lastError) throw lastError;
   throw Error('Источник не предоставил доступное видео. Выбери другую озвучку или источник.');
+}
+
+// IDs issued for /video by the current supplier, never public page URLs.
+function reservesFor(seriesId,episode,voice = 'auto') {
+  if (typeof episodeReserves === 'undefined' || !Array.isArray(episodeReserves)) return [];
+  return episodeReserves.filter(row => row?.seriesId === seriesId &&
+    row.season === episode.season && row.episode === episode.episode &&
+    typeof row.permission === 'string' && row.permission.trim() &&
+    typeof row.voiceStudio === 'string' && row.voiceStudio.trim() &&
+    row.voiceStudio !== 'auto' && nativeVoiceName(row) === row.voiceStudio &&
+    (voice === 'auto' || voice === row.voiceStudio) &&
+    typeof row.vkId === 'string' && /^[-_a-zA-Z0-9]{1,128}$/.test(row.vkId));
 }

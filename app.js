@@ -444,10 +444,12 @@ function renderWatch() {
   updateWatched();
   player.showIdle();
   $('watch-voice').parentElement.querySelector('details').open = false;
-  if (series.id === 'mentalist') { setSelectValue('voice',preferences.voice); syncWatchVoice(); }
+  if (series.id === 'mentalist') syncMentalistVoices();
   else void loadVoices();
   if (!player.active && preferences.selected === 'native' && missingFromPlaylist(series.id,current)) {
-    $('source-status').textContent = 'При последней проверке серии не было у поставщика. Можно повторить запрос, выбрать свой файл или ссылку.';
+    $('source-status').textContent = reservesFor(series.id,current,preferences.voice).length
+      ? 'Если основное видео недоступно, наш плеер попробует резервный поток.'
+      : 'При последней проверке серии не было у поставщика. Можно повторить запрос, выбрать свой файл или ссылку.';
   }
 }
 function openSheet(id) {
@@ -460,6 +462,21 @@ function showSourceForm(id) {
   $('alloha-form').hidden = id !== 'alloha';
   if (id === 'custom') $('source-url').focus();
   if (id === 'alloha') $('alloha-url').focus();
+}
+function syncMentalistVoices() {
+  const select = $('voice');
+  for (const option of select.querySelectorAll('[data-reserve]')) option.remove();
+  for (const {voiceStudio:voice} of reservesFor(series.id,current)) {
+    if (Array.from(select.options).some(option => option.value === voice)) continue;
+    const option = new Option(voice,voice);
+    option.dataset.reserve = '';
+    select.add(option);
+  }
+  if (!Array.from(select.options).some(option => option.value === preferences.voice)) {
+    preferences.voice = 'ТВ3';
+  }
+  setSelectValue('voice',preferences.voice);
+  syncWatchVoice();
 }
 function syncWatchVoice() {
   const target = $('watch-voice');
@@ -482,6 +499,7 @@ async function loadVoices() {
     $('watch-voice-status').textContent = text;
   };
   const select = $('voice');
+  const backupVoices = reservesFor(series.id,episode).map(row => row.voiceStudio);
   function fill(voices) {
     const options = [new Option('Автоматически','auto')];
     if (preferences.voice !== 'auto' && !voices.includes(preferences.voice)) {
@@ -492,19 +510,21 @@ async function loadVoices() {
     setSelectValue('voice',preferences.voice);
     syncWatchVoice();
   }
-  fill([]);
+  fill([...new Set(backupVoices)]);
   announce('Проверяем озвучки…');
   try {
     const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
     if (voiceRequest !== controller || episode !== current) return;
     const voiceNames = series.id !== 'mentalist' ? items.map(nativeVoiceName) : items.map(item => item.voiceStudio);
-    const voices = [...new Set(voiceNames.filter(viewer.validVoice))];
+    const voices = [...new Set([...voiceNames.filter(viewer.validVoice),...backupVoices])];
     fill(voices);
     announce(preferences.voice !== 'auto' && !voices.includes(preferences.voice)
       ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.'
       : voices.length ? '' : 'Источник не указал название озвучки этой серии.');
   } catch {
-    if (voiceRequest === controller) announce('Список озвучек недоступен. Повторить можно в «Источниках».');
+    if (voiceRequest === controller && episode === current) announce(backupVoices.length
+      ? 'Доступны резервные озвучки.'
+      : 'Список озвучек недоступен. Повторить можно в «Источниках».');
   } finally {
     clearTimeout(timeout);
     if (voiceRequest === controller) voiceRequest = null;
@@ -520,7 +540,7 @@ function openSources(form = null) {
   $('alloha-url').value = preferences.alloha;
   $('source-error').textContent = '';
   if (series.id !== 'mentalist') void loadVoices();
-  else setSelectValue('voice',preferences.voice);
+  else syncMentalistVoices();
   setSelectValue('quality',preferences.quality);
   const source = configuredSource();
   setSelectValue('source-kind',source?.kind || 'video');

@@ -44,7 +44,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     sources.onclick = () => openSources();
     $('screen').firstElementChild?.append(sources);
   }
-  function mountVideo(url, label, resumeTime, source, metadata = '', recoveryAttempt = 0, combined = false) {
+  function mountVideo(url, label, resumeTime, source, metadata = '', recoveryAttempt = 0, combined = false, reserveIndex = -1) {
     const item = getEpisode();
     const video = make('video');
     let lastPosition = resumeTime;
@@ -57,7 +57,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     function reconnect() {
       if (media !== video) return;
       rememberPosition();
-      launch(source,lastPosition,1);
+      launch(source,lastPosition,1,reserveIndex);
     }
     function play() {
       if (reconnectOnResume || (source !== 'file' && hasMetadata && video.error)) reconnect();
@@ -124,6 +124,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       rememberPosition();
       pendingPosition = lastPosition;
       clearMedia();
+      if (source === 'native' && item === getEpisode() && nextReserve(item,lastPosition,reserveIndex)) return;
       playbackError(failure === 'stall'
         ? 'Поток перестал отвечать. Можно повторить с места остановки или выбрать другой источник.'
         : 'Видео не загрузилось. Проверь сеть, формат или выбери другой источник.');
@@ -145,7 +146,11 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
   function configuredSource() {
     return preferences.sources[catalog.key(getEpisode())] || preferences.template;
   }
-  async function launch(id,time = 0,recoveryAttempt = 0) {
+  function nextReserve(item,time,index) {
+    if (!reservesFor(seriesId,item,preferences.voice)[index + 1]) return false;
+    return launch('native',time,0,index + 1);
+  }
+  async function launch(id,time = 0,recoveryAttempt = 0,reserveIndex = -1) {
     const current = getEpisode();
     if (id === 'file') { pendingPosition = time; $('file').click(); return; }
     if (id === 'custom' && !configuredSource()) { openSources('custom'); return; }
@@ -162,12 +167,16 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       screenAction('',null,loading);
       $('source-status').textContent = loading;
       try {
-        const result = await resolveNative({...current,seriesId,voice:preferences.voice,quality:preferences.quality},controller.signal);
-        if (request !== controller) return;
-        mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
+        const reserve = reserveIndex < 0 ? null : reservesFor(seriesId,current,preferences.voice)[reserveIndex];
+        const result = await resolveNative({...current,seriesId,voice:preferences.voice,quality:preferences.quality},controller.signal,reserve);
+        if (request !== controller || current !== getEpisode()) return;
+        mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined,reserveIndex);
         if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
       } catch (error) {
-        if (request === controller) playbackError(controller.signal.aborted ? 'Источник не ответил за 15 секунд.' : error.message);
+        if (request !== controller || current !== getEpisode()) return;
+        const next = nextReserve(current,time,reserveIndex);
+        if (next) return next;
+        playbackError(controller.signal.aborted ? 'Источник не ответил за 15 секунд.' : error.message);
       } finally {
         clearTimeout(timeout);
         if (request === controller) request = null;

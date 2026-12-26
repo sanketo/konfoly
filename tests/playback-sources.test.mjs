@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const code = ['providers.js','playback.js']
   .map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
-function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
+function fixture(getPlaylist, getVideo, episode={season:1, episode:1}, episodeReserves=[]) {
   const calls = [];
   const nodes = new Map();
   function make(tag, _, text) {
@@ -24,7 +24,7 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
   };
   let fail;
   const {createPlayback,resolveNative} = runInNewContext(code + '\n({createPlayback,resolveNative})',{
-    URL,AbortController,setTimeout,clearTimeout,document:{},$,make,playbackTime:String,
+    URL,episodeReserves,location:{origin:"https://konfoly.pages.dev"},AbortController,setTimeout,clearTimeout,document:{},$,make,playbackTime:String,
     fetch: async url => {
       const path = new URL(url).pathname;
       calls.push(path);
@@ -143,4 +143,86 @@ test('Grimm chooses the best available version while respecting an explicit voic
   assert.equal((await f.resolve({voice:'Studio B'})).url,'https://test.okcdn.ru/1080.mp4');
   assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · HD');
   await assert.rejects(f.resolve({voice:'Неизвестный'}),/нет выбранной озвучки/);
+});
+
+const sample = {permission:'fixture',seriesId:'mentalist',season:1,episode:1,voiceStudio:'TVShows',vkId:'backup'};
+const other = {...sample,voiceStudio:'ТВ3',vkId:'other'};
+const empty = () => ({items:[]});
+const ok = () => ({sources:{mpegHighUrl:'https://test.okcdn.ru/test.mp4'}});
+
+test('missing episode uses only its own approved ID in the native video',async()=>{
+  const sources = [{...sample,seriesId:'dexter'},{...sample,season:2},{...sample,episode:2},
+    {...sample,permission:''},{...sample,vkId:'../wrong'},other,sample];
+  const f = fixture(empty,ok,undefined,sources);
+  await f.player.launch('native',35);
+  assert.equal(f.calls.length,2);
+  assert.match(f.calls[1],/\/video\/backup$/);
+  assert.equal(f.$('screen').firstElementChild.tag,'video');
+  assert.equal(f.$('screen').firstElementChild.src,ok().sources.mpegHighUrl);
+  assert.equal(f.preferences.selected,'native');
+  assert.equal(f.player.position,35);
+  f.preferences.voice='ТВ3';
+  await f.player.launch('native',35);
+  assert.match(f.calls.at(-1),/\/video\/other$/);
+});
+
+test('auto skips unsafe streams but pinned voice never silently changes',async()=>{
+  let calls=0;
+  const f = fixture(empty,()=>({sources:{mpegHighUrl:++calls===1 ?
+    'https://test.okcdn.ru.example.com/fake' : 'https://ok1-2.vkuser.net/test.mp4'}}),undefined,[other,sample]);
+  f.preferences.voice='missing';
+  await f.player.launch('native');
+  assert.equal(calls,0);
+  f.preferences.voice='auto';
+  await f.player.launch('native');
+  assert.equal(calls,2);
+  assert.equal(f.$('screen').firstElementChild.src,'https://ok1-2.vkuser.net/test.mp4');
+});
+
+test('native stream wins, reserve follows exhausted playback recovery and retries are bounded',async()=>{
+  const f = fixture(()=>({items:[{...sample,vkId:'main'}]}),ok,undefined,[sample]);
+  await f.player.launch('native',35);
+  for (const id of ['main','main','backup','backup']) {
+    assert.ok(f.calls.at(-1).endsWith('/video/'+id));
+    assert.equal(f.player.position,35);
+    f.fail('error',4);
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  assert.equal(f.$('screen').firstElementChild.tag,'div');
+});
+
+test('playlist failure or missing voice can use a reserve without the playlist',async()=>{
+  for (const playlist of [()=>{throw Error('offline')},()=>({items:[other]})]) {
+    const f = fixture(playlist,ok,undefined,[sample]);
+    await f.player.launch('native');
+    assert.match(f.calls.at(-1),/\/video\/backup$/);
+    assert.equal(f.$('screen').firstElementChild.tag,'video');
+  }
+});
+
+test('late response after navigation never installs a reserve',async()=>{
+  let finish;
+  const f = fixture(empty,()=>new Promise(resolve=>{finish=resolve}),undefined,[sample]);
+  const pending=f.player.launch('native');
+  await new Promise(resolve=>setImmediate(resolve));
+  f.player.clearMedia();
+  finish(ok());
+  await pending;
+  assert.equal(f.$('screen').children.length,0);
+});
+
+test('reserve list uses validated unique supplier IDs for existing episodes',()=>{
+  const read = path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+  const {episodeReserves,reservesFor,allShows}=runInNewContext(
+    ['library.js','site-pages.js','episode-reserves.js','providers.js'].map(read).join('\n')+
+    '\n({episodeReserves,reservesFor,allShows})',{URL});
+  const seen=new Set();
+  for (const entry of episodeReserves) {
+    const show=allShows.find(s=>s.id===entry.seriesId);
+    assert.ok(show && Number.isInteger(entry.season) && Number.isInteger(entry.episode));
+    assert.ok(entry.episode>0 && entry.episode<=show.counts[entry.season-1]);
+    assert.ok(entry.voiceStudio.length<=100 && reservesFor(entry.seriesId,entry).includes(entry));
+    assert.ok(!seen.has(entry.vkId));
+    seen.add(entry.vkId);
+  }
 });
