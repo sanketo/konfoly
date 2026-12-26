@@ -12,7 +12,7 @@ function mediaAddress(template, season, episode) {
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
-const nativeIds = {mentalist:412344, grimm:582314};
+const nativeIds = {mentalist:412344, grimm:582314, ...Object.fromEntries((typeof library === "undefined" ? [] : library).map(show => [show.id,show.kp]))};
 
 function providersFor(seriesId) {
   if (seriesId === 'mentalist') return mediaProviders;
@@ -39,7 +39,10 @@ async function nativeRequest(path, signal) {
 }
 
 async function nativePlaylist({seriesId = 'mentalist',season,episode,voice}, signal) {
-  const id = nativeIds[seriesId];
+  // The 2017 revival is listed separately by the provider.
+  const revival = seriesId === 'twin-peaks' && season === 3;
+  const id = revival ? 843207 : nativeIds[seriesId];
+  if (revival) season = 1;
   if (!id) throw Error('Для этого сериала нет настроенного источника.');
   const combined = seriesId === 'mentalist' && voice === 'ТВ3' && season === 3 && episode >= 23;
   const number = combined ? 23 : episode;
@@ -69,13 +72,13 @@ function nativeStream(streams,fields,season,episode) {
 async function resolveNative(options, signal) {
   const {seriesId = 'mentalist',season,episode,voice,quality} = options;
   const {items,combined} = await nativePlaylist(options,signal);
-  const isGrimm = seriesId === 'grimm';
-  const voiceName = isGrimm ? nativeVoiceName : item => item.voiceStudio;
+  const dynamicVoices = seriesId !== 'mentalist';
+  const voiceName = dynamicVoices ? nativeVoiceName : item => item.voiceStudio;
   const choices = voice === 'auto' ? items : items.filter(item => voiceName(item) === voice);
   if (!choices.length) throw Error('Для этой серии нет выбранной озвучки. Выбери другую в настройках источника.');
   const fields = quality === 'fullhd' ? ['mpegFullHdUrl','mpegHighUrl','mpegMediumUrl']
     : ['mpegHighUrl','mpegMediumUrl','mpegFullHdUrl'];
-  if (isGrimm) {
+  if (dynamicVoices) {
     const higher = ['mpeg4kUrl','mpegQhdUrl','mpeg2kUrl'];
     if (quality === 'fullhd') fields.unshift(...higher);
     else fields.push(...higher);
@@ -87,7 +90,7 @@ async function resolveNative(options, signal) {
     try {
       media = await nativeRequest('/video/' + encodeURIComponent(item.vkId),signal);
     } catch (error) {
-      if (signal?.aborted || (!isGrimm && index === choices.length - 1)) throw error;
+      if (signal?.aborted || (!dynamicVoices && index === choices.length - 1)) throw error;
       lastError = error;
       continue;
     }
@@ -95,16 +98,16 @@ async function resolveNative(options, signal) {
     if (!stream) continue;
     const rank = fields.indexOf(stream.field);
     if (!best || rank < best.rank) best = {stream,item,rank};
-    if (!isGrimm || rank === 0) break;
+    if (!dynamicVoices || rank === 0 || (seriesId !== "grimm" && stream.field === "mpegFullHdUrl")) break;
   }
   if (best) {
     const {stream,item} = best;
-    const measured = !isGrimm && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
+    const measured = !dynamicVoices && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
     const resolution = {mpeg4kUrl:'4K',mpegQhdUrl:'QHD',mpeg2kUrl:'2K',mpegFullHdUrl:'Full HD',mpegHighUrl:'HD'};
-    const qualityLabel = isGrimm ? ' · ' + (resolution[stream.field] || 'SD')
+    const qualityLabel = dynamicVoices ? ' · ' + (resolution[stream.field] || 'SD')
       : stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
         : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
-    return {url:stream.url,combined,label:(voiceName(item) || (isGrimm ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
+    return {url:stream.url,combined,label:(voiceName(item) || (dynamicVoices ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
       metadata:measured ? 'H.264 · видео 1,86 Мбит/с · AAC 262 кбит/с' : ''};
   }
   if (lastError) throw lastError;

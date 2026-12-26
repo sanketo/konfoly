@@ -7,9 +7,10 @@ import {runInNewContext} from 'node:vm';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'https://konfoly.duckdns.org';
 const read = file => readFile(resolve(root, file), 'utf8');
-const [template, pageScript] = await Promise.all(['index.html', 'site-pages.js'].map(read));
-const shows = runInNewContext(pageScript + '\n[mentalistPages,grimmPages]');
+const [template, pageScript] = await Promise.all([read('scripts/show.html'),Promise.all(['library.js','site-pages.js'].map(read)).then(parts=>parts.join('\n'))]);
+const shows = runInNewContext(pageScript + '\nallShows');
 const catalogs = {
+  ...Object.fromEntries(shows.filter(s=>s.queryRoutes).map(s=>[s.id,['data/'+s.id+'.js?v=1']])),
   mentalist:['episodes.js?v=13','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
   grimm:['grimm-data.js?v=2']
 };
@@ -29,20 +30,16 @@ function homeFor(show, seasons) {
   const tiles = [...seasons].map(([season, items]) =>
     `<a class="season-tile" href="${show.path(season)}" data-local-route><strong>${String(season).padStart(2, '0')}</strong><small>Сезон · ${items.length}</small></a>`
   ).join('\n');
-  const links = shows.map(other =>
-    `<a href="${other.homePath}"${other.id === show.id ? ' data-local-route aria-current="true"' : ''}>${escape(other.name)}</a>`
-  ).join('\n');
   const files = catalogs[show.id].map(src => `<script defer src="${src}"></script>`).join('\n');
-  const title = show.id === 'grimm' ? ['assets/grimm-title.png',1144,396] : ['assets/mentalist-title.png?v=17',1450,248];
+  const title = show.queryRoutes ? ['assets/shows/'+show.id+'.png',800,310] : show.id === 'grimm' ? ['assets/grimm-title.png',1144,396] : ['assets/mentalist-title.png?v=17',1450,248];
   const [posterWidth,posterHeight] = show.id === 'grimm' ? [1200,2133] : [620,930];
   const home = documentFor(template, show.homePath, show.homeMetadata())
-    .replace(/data-series="[^"]+"/, `data-series="${show.id}"`)
+    .replace(/data-series="[^"]+"/, `data-series="${show.id}"${show.color ? ' style="--accent:'+show.color+'"' : ''}`)
     .replace(/<!-- Series data -->[\s\S]*?<!-- \/Series data -->/, `<!-- Series data -->\n${files}\n<!-- /Series data -->`)
-    .replace(/href="\/" class="brand"/, `href="${show.homePath}" class="brand"`)
+
     .replace('href="/" data-local-route="home"', `href="${show.homePath}" data-local-route="home"`)
     .replaceAll('href="/#', `href="${show.homePath}#`)
     .replaceAll('href="/mentalist/"', `href="${show.path()}"`)
-    .replace(/(<nav class="series-switch"[^>]*>)[\s\S]*?<\/nav>/, (_, open) => open + '\n' + links + '\n</nav>')
     .replace(/<h1 class="show-wordmark">.*?<\/h1>/, `<h1 class="show-wordmark"><img src="${title[0]}" alt="${show.name}" width="${title[1]}" height="${title[2]}"></h1>`)
     .replace(/<p class="show-title">.*?<\/p>/, `<p class="show-title">${show.original}</p>`)
     .replace(/<p class="eyebrow hero-facts">.*?<\/p>/, `<p class="eyebrow hero-facts">${show.years} · ${show.genre}</p>`)
@@ -51,8 +48,8 @@ function homeFor(show, seasons) {
     .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="${posterWidth}" height="${posterHeight}" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
     .replace(/(<div id="home-seasons" class="season-tiles">)[\s\S]*?<\/div>/, (_, open) => open + '\n' + tiles + '\n</div>')
     .replace(/(<footer>Konfoly <a href=")[^"]+/, (_, open) => open + show.tvmaze);
-  if (show.id !== 'grimm') return home;
-  return home
+  if (show.id === 'mentalist') return home;
+  const dynamic = home
     .replace('<meta name="theme-color" content="#100606">','<meta name="theme-color" content="#09151b">')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">
 ${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.name,alternateName:show.original,
@@ -60,7 +57,9 @@ ${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.n
 </script>`)
     .replace(/<select id="voice">.*?<\/select>/, '<select id="voice"><option value="auto">Автоматически</option></select>')
     .replace('<option value="fullhd">1080p при наличии</option>', '<option value="fullhd">Лучшее доступное</option>')
-    .replace('<div id="provider-list"', `<p class="muted" role="status" id="voice-status"></p>
+    .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p><div id="provider-list"');
+  if (show.queryRoutes) return dynamic.replace('</footer>', ' <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>');
+  return dynamic.replace('<div id="provider-list"', `
 <div class="official-sources muted" aria-label="Официальные площадки">Официальные площадки
   <a href="https://www.peacocktv.com/watch-online/tv/grimm/5771920406804707112" target="_blank" rel="noopener noreferrer">Peacock</a>
   <a href="https://www.ivi.tv/watch/grimm" target="_blank" rel="noopener noreferrer">Иви</a>
@@ -96,20 +95,32 @@ function catalogPage(home, show, seasons, season, items) {
     .replace('<div id="episodes" class="episodes"></div>', () => `<div id="episodes" class="episodes">\n${cards}\n</div>`);
 }
 
-const pages = new Map();
+const cards = shows.map(show => `<a class="cover" href="${show.homePath}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
+  <img src="${show.poster}" alt="" loading="lazy" width="400" height="600">
+  <strong>${escape(show.name)}</strong><small>${show.years} · ${show.counts.length} ${show.summary().split(' ')[1]}</small>
+</a>`).join('\n');
+const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
+  .replace('data-series="mentalist"','class="landing"')
+  .replace(/<title>.*?<\/title>/,'<title>Сериалы | konfoly</title>')
+  .replace(/<meta name="description".*/, '<meta name="description" content="Коллекция сериалов Konfoly. Сезоны, эпизоды и личный прогресс просмотра.">')
+  + '<script defer src="landing.js?v=1"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
+  + template.match(/<header[\s\S]*?<\/header>/)[0]
+  + '<main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div></main></body></html>\n';
+const pages = new Map([['/',landing]]);
 let total = 0;
 for (const {id} of shows) {
   const files = await Promise.all(catalogs[id].map(name => read(name.split('?')[0])));
-  const {show, episodes} = runInNewContext([...files,pageScript,`({show:${id}Pages, episodes:episodeCatalog})`].join('\n'));
+  const {show, episodes} = runInNewContext([...files,pageScript,`({show:allShows.find(s=>s.id==="${id}"), episodes:episodeCatalog})`].join('\n'));
   const seasons = Map.groupBy(episodes, item => item.season);
   if (seasons.size !== show.counts.length || show.counts.some((count,i) => seasons.get(i+1)?.length !== count)) {
     throw Error('Проверь количество эпизодов в каталоге ' + id);
   }
   const home = homeFor(show, seasons);
   pages.set(show.homePath, home);
+  total += episodes.length;
+  if (show.queryRoutes) continue;
   pages.set(show.path(), catalogPage(home, show, seasons, 0, episodes));
   for (const [season, items] of seasons) pages.set(show.path(season), catalogPage(home, show, seasons, season, items));
-  total += episodes.length;
 }
 
 await Promise.all([...pages].map(async ([path, html]) => {

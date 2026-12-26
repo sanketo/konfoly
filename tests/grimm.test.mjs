@@ -70,14 +70,14 @@ test('season header uses IMDb episode averages, separate from individual TVmaze 
 
 test('generated documents expose both shows and ship only the active catalog', () => {
   const sitemap = read('sitemap.txt').trim().split('\n').map(link => new URL(link).pathname);
-  assert.equal(new Set(sitemap).size,17);
-  for (const path of sitemap) {
+  assert.equal(new Set(sitemap).size,36);
+  for (const path of sitemap.filter(p=>/^\/(grimm|mentalist)\//.test(p))) {
     const html = read(path.slice(1) + 'index.html');
     const grimm = path.startsWith('/grimm/');
     assert.ok(html.includes('data-series="' + (grimm ? 'grimm' : 'mentalist') + '"'));
     assert.equal(html.includes('src="grimm-data.js?'),grimm);
     assert.equal(html.includes('src="episodes.js?'),!grimm);
-    assert.ok(html.includes('href="/grimm/"'));
+    assert.ok(!html.includes('series-switch'));
     assert.ok(html.includes('href="/"'));
     assert.ok(html.includes('rel="canonical" href="https://konfoly.duckdns.org' + path + '"'));
     if (!grimm) continue;

@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const series = document.documentElement.dataset.series === 'grimm' ? grimmPages : mentalistPages;
+const series = allShows.find(show => show.id === document.documentElement.dataset.series);
 const providers = providersFor(series.id);
 const progressKey = series.id + '-progress-v1';
 const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog, series);
@@ -40,11 +40,7 @@ function make(tag, className, content) {
   return element;
 }
 const homeMetadata = series.homeMetadata();
-for (const link of document.querySelectorAll('.series-switch a:not([data-local-route])')) {
-  const url = navigationUrl(link.getAttribute('href'),location);
-  url.searchParams.delete('tgWebAppStartParam');
-  link.href = url.href;
-}
+
 function route() {
   browserAddress = location.href;
   const next = chooseRoute(location, platform.start, catalog, series);
@@ -446,6 +442,9 @@ function renderWatch() {
   $('next').disabled = index === episodeCatalog.length-1;
   updateWatched();
   player.showIdle();
+  if (!player.active && preferences.selected === 'native' && missingFromPlaylist(series.id,current)) {
+    $('source-status').textContent = 'При последней проверке серии не было у поставщика. Можно повторить запрос, выбрать свой файл или ссылку.';
+  }
 }
 function openSheet(id) {
   const sheet = $(id);
@@ -481,7 +480,7 @@ async function loadVoices() {
   try {
     const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
     if (voiceRequest !== controller || episode !== current) return;
-    const voiceNames = series.id === 'grimm' ? items.map(nativeVoiceName) : items.map(item => item.voiceStudio);
+    const voiceNames = series.id !== 'mentalist' ? items.map(nativeVoiceName) : items.map(item => item.voiceStudio);
     const voices = [...new Set(voiceNames.filter(viewer.validVoice))];
     fill(voices);
     status.textContent = preferences.voice !== 'auto' && !voices.includes(preferences.voice)
@@ -503,7 +502,7 @@ function openSources(form = null) {
   $('alloha-form').hidden = form !== 'alloha';
   $('alloha-url').value = preferences.alloha;
   $('source-error').textContent = '';
-  if (series.id === 'grimm') void loadVoices();
+  if (series.id !== 'mentalist') void loadVoices();
   else setSelectValue('voice',preferences.voice);
   setSelectValue('quality',preferences.quality);
   const source = configuredSource();
