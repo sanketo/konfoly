@@ -443,6 +443,9 @@ function renderWatch() {
   $('next').disabled = index === episodeCatalog.length-1;
   updateWatched();
   player.showIdle();
+  $('watch-voice').parentElement.querySelector('details').open = false;
+  if (series.id === 'mentalist') { setSelectValue('voice',preferences.voice); syncWatchVoice(); }
+  else void loadVoices();
   if (!player.active && preferences.selected === 'native' && missingFromPlaylist(series.id,current)) {
     $('source-status').textContent = 'При последней проверке серии не было у поставщика. Можно повторить запрос, выбрать свой файл или ссылку.';
   }
@@ -458,6 +461,15 @@ function showSourceForm(id) {
   if (id === 'custom') $('source-url').focus();
   if (id === 'alloha') $('alloha-url').focus();
 }
+function syncWatchVoice() {
+  const target = $('watch-voice');
+  target.replaceChildren(...Array.from($('voice').options,option => option.cloneNode(true)));
+  setSelectValue('watch-voice',preferences.voice);
+}
+$('watch-voice').onchange = event => {
+  setSelectValue('voice',event.target.value);
+  $('voice').dispatchEvent(new Event('change',{bubbles:true}));
+};
 let voiceRequest;
 async function loadVoices() {
   voiceRequest?.abort();
@@ -465,7 +477,10 @@ async function loadVoices() {
   voiceRequest = controller;
   const episode = current;
   const timeout = setTimeout(() => controller.abort(),12000);
-  const status = $('voice-status');
+  const announce = text => {
+    $('voice-status').textContent = text;
+    $('watch-voice-status').textContent = text;
+  };
   const select = $('voice');
   function fill(voices) {
     const options = [new Option('Автоматически','auto')];
@@ -475,20 +490,21 @@ async function loadVoices() {
     for (const voice of voices) options.push(new Option(voice,voice));
     select.replaceChildren(...options);
     setSelectValue('voice',preferences.voice);
+    syncWatchVoice();
   }
   fill([]);
-  status.textContent = 'Проверяем озвучки…';
+  announce('Проверяем озвучки…');
   try {
     const {items} = await nativePlaylist({...episode,seriesId:series.id},controller.signal);
     if (voiceRequest !== controller || episode !== current) return;
     const voiceNames = series.id !== 'mentalist' ? items.map(nativeVoiceName) : items.map(item => item.voiceStudio);
     const voices = [...new Set(voiceNames.filter(viewer.validVoice))];
     fill(voices);
-    status.textContent = preferences.voice !== 'auto' && !voices.includes(preferences.voice)
+    announce(preferences.voice !== 'auto' && !voices.includes(preferences.voice)
       ? 'Выбранной озвучки у этой серии нет. Выбери другую или включи автоматический подбор.'
-      : voices.length ? '' : 'Источник не указал название озвучки этой серии.';
+      : voices.length ? '' : 'Источник не указал название озвучки этой серии.');
   } catch {
-    if (voiceRequest === controller) status.textContent = 'Не удалось получить список озвучек. Можно повторить при запуске или выбрать другой источник.';
+    if (voiceRequest === controller) announce('Список озвучек недоступен. Повторить можно в «Источниках».');
   } finally {
     clearTimeout(timeout);
     if (voiceRequest === controller) voiceRequest = null;
@@ -537,8 +553,12 @@ function openSources(form = null) {
 $('open-sources').onclick = () => openSources();
 $('settings-sources').onclick = () => openSources();
 for (const field of ['voice','quality']) $(field).onchange = event => {
-  if (field === 'voice' && $('voice-status')) $('voice-status').textContent = '';
+  if (field === 'voice') {
+    if ($('voice-status')) $('voice-status').textContent = '';
+    $('watch-voice-status').textContent = '';
+  }
   preferences[field] = event.target.value;
+  if (field === 'voice') syncWatchVoice();
   persist();
   if (page === 'watch' && preferences.selected === 'native' && player.active) {
     launch('native',player.position);

@@ -428,24 +428,36 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 .shelf + #results{margin:12px 0 0;font-size:.86rem;font-variant-numeric:tabular-nums}
 /* Shared artwork slots keep tall wordmarks and portrait posters within the grid. */
-.hero .show-wordmark{position:relative;aspect-ratio:1450/248}
-.hero .show-wordmark img{position:absolute;bottom:0;left:var(--logo-left,0%);width:100%;height:var(--logo-height,100%);object-fit:contain;object-position:left bottom}
-/* Account for transparent padding without stretching or clipping the artwork. */
-:root:not([data-series=mentalist]) .show-wordmark{--logo-height:132%}
-:root[data-series=dexter]{--logo-left:-8.8%}
-:root[data-series=new-blood]{--logo-left:-12%}
-:root[data-series=original-sin]{--logo-left:-10%}
-:root[data-series=lost]{--logo-left:-7%}
-:root[data-series=the-wire]{--logo-left:-5.5%}
-:root[data-series=slow-horses]{--logo-left:-8.5%}
-:root[data-series=castle]{--logo-left:-11.5%}
-:root:is([data-series=skins],[data-series=prodigal-son]){--logo-left:-1.5%}
-:root:is([data-series=ted-lasso],[data-series=white-collar],[data-series=tokyo-ghoul],[data-series=twin-peaks]) .hero .show-wordmark img{
- height:auto;bottom:50%;transform:translateY(50%);
-}
-:root:is([data-series=resurrection],[data-series=sneaky-pete],[data-series=person-of-interest],[data-series=hellsing]) .hero .show-wordmark img{
- height:auto;bottom:79%;transform:translateY(50%);width:86%;
-}
+
+.hero .show-wordmark{position:relative;overflow:hidden;aspect-ratio:100/31;margin:0 0 6px}
+.hero .show-wordmark img{position:absolute;height:auto;width:var(--art-width);max-width:none;left:var(--art-left);margin-top:var(--art-top);top:0}
+:root[data-series=mentalist] .hero .show-wordmark{aspect-ratio:1450/248;margin:12px 0 6px}
+/* Percentages use the visible bounds of each PNG, relative to the heading width. */
+:root[data-series=dexter]{--art-width:83.56%;--art-left:-13.27%;--art-top:-0.79%}
+:root[data-series=new-blood]{--art-width:82.99%;--art-left:-17.74%;--art-top:-0.68%}
+:root[data-series=resurrection]{--art-width:101.02%;--art-left:-1.01%;--art-top:-4.14%}
+:root[data-series=original-sin]{--art-width:83.28%;--art-left:-14.78%;--art-top:-0.69%}
+:root[data-series=grimm]{--art-width:96.92%;--art-left:-0.93%;--art-top:-1.11%}
+:root[data-series=ted-lasso]{--art-width:101.02%;--art-left:-0.88%;--art-top:-4.07%}
+:root[data-series=black-bird]{--art-width:85.61%;--art-left:-1.07%;--art-top:-1.14%}
+:root[data-series=lost]{--art-width:83.56%;--art-left:-10.76%;--art-top:-0.79%}
+:root[data-series=sneaky-pete]{--art-width:100.76%;--art-left:-1.26%;--art-top:-4.40%}
+:root[data-series=white-collar]{--art-width:101.28%;--art-left:-1.27%;--art-top:-4.31%}
+:root[data-series=the-wire]{--art-width:82.99%;--art-left:-8.61%;--art-top:-0.68%}
+:root[data-series=slow-horses]{--art-width:83.85%;--art-left:-12.79%;--art-top:-0.80%}
+:root[data-series=skins]{--art-width:82.99%;--art-left:-2.90%;--art-top:-0.68%}
+:root[data-series=tokyo-ghoul]{--art-width:99.50%;--art-left:-0.25%;--art-top:-3.84%}
+:root[data-series=twin-peaks]{--art-width:100.25%;--art-left:-1.25%;--art-top:-4.68%}
+:root[data-series=castle]{--art-width:81.61%;--art-left:-16.73%;--art-top:-0.67%}
+:root[data-series=prodigal-son]{--art-width:82.15%;--art-left:-2.46%;--art-top:-0.78%}
+:root[data-series=person-of-interest]{--art-width:101.15%;--art-left:-1.14%;--art-top:-4.35%}
+:root[data-series=hellsing]{--art-width:101.02%;--art-left:-1.14%;--art-top:-4.20%}
+.voice-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:10px 0 14px}
+.voice-bar .select-field{display:flex;align-items:center;gap:12px;max-width:100%}
+.voice-bar .select-control{position:relative;min-width:min(200px,55vw)}
+.voice-bar summary{background:var(--container);min-height:44px}
+.voice-bar .select-options{position:absolute;inset-inline:0;z-index:7;max-height:40vh;overflow:auto;box-shadow:0 8px 26px #0004}
+.voice-bar small:empty{display:none}
 :root[data-theme=light] .show-wordmark img{filter:brightness(0)}
 :root[data-series][style*="--accent"]{
  --surface:color-mix(in srgb,var(--accent) 10%,#08090c);
