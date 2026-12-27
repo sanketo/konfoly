@@ -197,7 +197,7 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')
     .replaceAll('href="/#','href="/mentalist/home/#')
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content"><h1 class="page-title">Сериалы</h1>'
-  + '<p class="muted">'+escape(landingDescription)+'</p><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
+  + '<div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
 pages.set('/',landing);
 
 await Promise.all([...pages].map(async ([path, html]) => {

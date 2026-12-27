@@ -98,7 +98,9 @@ test('homepage has a single website identity and catalogue markup matching visib
   assert.equal(list.numberOfItems,shows.length);
   assert.deepEqual(list.itemListElement.map(item=>item.url),Array.from(shows,show=>origin+show.homePath));
   assert.equal(home.match(/<title>Konfoly — каталог сериалов<\/title>/g)?.length,1);
-  assert.ok(home.includes('<p class="muted">'+meta(home,'description')+'</p>'));
+  assert.ok(meta(home,'description')?.startsWith('Konfoly — каталог сериалов'));
+  assert.ok(!home.split('</head>')[1].includes(meta(home,'description')));
+  assert.match(home,/<h1 class="page-title">Сериалы<\/h1><div class="covers">/);
   assert.match(home,/<small>2006–2013<\/small>\s+<small>8 сезонов · 96 серий<\/small>/);
   assert.match(home,/<a class="skip" href="\/#content">К содержанию<\/a>/);
   assert.match(home,/<main id="content">/);
