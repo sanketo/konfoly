@@ -142,7 +142,7 @@ footer a:hover{color:var(--text)}
 .rights-contact strong{display:block;color:var(--text);font-weight:600}
 .rights-contact a:hover,.rights-contact a:focus-visible{text-decoration:underline}
 @container (min-width:46rem){
-  .rights-contact{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rights-contact{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 .sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:min(92dvh,var(--tg-height,92dvh));overflow:auto;padding:18px 18px calc(18px + var(--safe-bottom));border:0;border-radius:var(--r-large) var(--r-large) 0 0;background:var(--container);color:var(--text)}
 .sheet[open]{animation:sheet-in .28s var(--spring)}.sheet::backdrop{background:var(--scrim)}
