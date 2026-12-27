@@ -510,7 +510,6 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 .covers{grid-auto-rows:1fr}
 .landing:not([data-theme=light]){--surface:#151316;--container:#211f23;--tonal:#502e36;--muted:#cdc1c6;--primary:#ffb4b6;--on-primary:#541c23}
-.landing main{padding-bottom:100px}
 .cover>a{display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit}
 .cover strong{min-height:2.5em;margin-bottom:4px}
 .cover small{margin-block:0;line-height:1.55}
