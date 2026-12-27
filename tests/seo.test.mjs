@@ -150,3 +150,37 @@ test('responsive cover variants exist, match exact current artwork, and do not r
   const icon=bytes('favicon.ico');assert.equal(icon.readUInt16LE(0),0);assert.equal(icon.readUInt16LE(2),1);assert.equal(icon.readUInt16LE(4),4);
   assert.ok(home.includes('href="/favicon.ico"'));assert.ok(home.includes('href="/assets/konfoly-icon.png"'));
 });
+
+test('detail heroes reuse verified responsive artwork, retain the original, and avoid extra requests for light posters', () => {
+  const manifest=JSON.parse(read('assets/covers/manifest.json'));
+  let optimized=0,light=0;
+  for (const show of shows) {
+    const info=manifest[show.id],source=bytes(show.poster.split('?')[0]);
+    const page=doc(origin+show.homePath),hero=page.match(/<div class="hero-poster"[^>]*><img class="poster"[^>]*><\/div>/)?.[0];
+    assert.ok(hero,show.id);assert.ok(hero.includes(`src="${show.poster}"`),show.id);
+    assert.match(hero,/fetchpriority="high"/);assert.match(hero,/width="\d+" height="\d+"/);
+    assert.equal(meta(page,'og:image'),origin+'/'+show.poster,show.id);
+    assert.equal(createHash('sha256').update(source).digest('hex'),info.sha256,show.id);
+    assert.ok(Number.isInteger(info.sourceWidth)&&info.sourceWidth>=Math.max(...info.variants.map(v=>v.width)),show.id);
+    if (source.length<=128*1024) {
+      light++;assert.doesNotMatch(hero,/srcset=/,show.id);assert.ok(hero.includes(`--poster-art:url('${show.poster}')`),show.id);
+    } else {
+      optimized++;
+      const small=info.variants[0];assert.ok(hero.includes(`--poster-art:url('${small.path}')`),show.id);
+      assert.ok(hero.includes(`${small.path} ${small.width}w`),show.id);
+      assert.ok(hero.includes(`${show.poster} ${info.sourceWidth}w`),show.id);
+      assert.ok(hero.includes('sizes="(max-width: 559px) clamp(68px, 27vw, 128px), (min-width: 1000px) and (max-resolution: 1dppx) 360px, (max-width: 1280px) max(135px, 24.1vw), 308px"'),show.id);
+      for(const variant of info.variants){
+        if(variant.width<info.sourceWidth&&bytes(variant.path).length+bytes(small.path).length<source.length)
+          assert.ok(hero.includes(`${variant.path} ${variant.width}w`),show.id);
+      }
+      assert.ok(bytes(small.path).length<source.length/3,show.id);
+    }
+    if(!show.queryRoutes)for(let season=0;season<=show.counts.length;season++) {
+      const seasonPage=doc(origin+show.path(season));
+      const catalogHero=seasonPage.match(/<div class="hero-poster"[^>]*><img class="poster"[^>]*><\/div>/)?.[0];
+      assert.equal(catalogHero,hero.replace('fetchpriority="high"','loading="lazy"'),`${show.id} season ${season}`);
+    }
+  }
+  assert.equal(optimized,16);assert.equal(light,4);
+});

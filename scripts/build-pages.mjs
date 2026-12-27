@@ -1,5 +1,5 @@
 // Run from the checkout before publishing changes to the page shell or episode data.
-import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, stat, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -49,6 +49,51 @@ function showSchema(show, seasons) {
     image:absoluteAsset(show.poster),genre:show.genre.split(' · '),numberOfSeasons:seasons.size,numberOfEpisodes:show.total()};
 }
 
+// Thumbnails are derived from existing local posters. If the source changes, use
+// the original until the optional thumbnail maintenance command is rerun. Verify
+// once for both the catalogue and the detail-page hero; never trust stale artwork.
+const coverManifest = await read('assets/covers/manifest.json').then(JSON.parse).catch(error => {
+  if (error.code === 'ENOENT') return {};
+  throw error;
+});
+async function posterInfo(show) {
+  const entry = coverManifest[show.id];
+  if (entry?.source !== show.poster) return {variants:[]};
+  const source = await readFile(resolve(root, show.poster.split('?')[0]));
+  if (createHash('sha256').update(source).digest('hex') !== entry.sha256) return {variants:[]};
+  const available = await Promise.all(entry.variants.map(async variant => {
+    try {
+      const file = await stat(resolve(root, variant.path));
+      return file.isFile() ? {...variant,bytes:file.size} : null;
+    } catch { return null; }
+  }));
+  return {variants:available.filter(Boolean),sourceBytes:source.length,sourceWidth:entry.sourceWidth};
+}
+const posters = new Map(await Promise.all(shows.map(async show => [show.id,await posterInfo(show)])));
+// The mobile hero uses a 68–128px slot; the desktop slot is 28% of the
+// padded content width (~24.1vw, capped at 308px). Preserve the full artwork as
+// both the normal fallback and the largest candidate for high-density screens.
+// Slight supersampling on wide 1x desktop preserves fine poster textures;
+// high-density screens use the actual slot width to avoid selecting full originals unnecessarily.
+const heroSizes = '(max-width: 559px) clamp(68px, 27vw, 128px), (min-width: 1000px) and (max-resolution: 1dppx) 360px, (max-width: 1280px) max(135px, 24.1vw), 308px';
+function heroPoster(show, width, height) {
+  const {variants,sourceBytes,sourceWidth} = posters.get(show.id);
+  let srcset = '', backdrop = show.poster;
+  // For already-light originals, one original request also supplies the blur.
+  // Avoid adding a second image request with negligible byte savings.
+  if (sourceBytes > 128*1024 && Number.isInteger(sourceWidth) && variants.length) {
+    const smallest = variants[0];
+    const reduced = variants.filter(v => v.width < sourceWidth && v.bytes + smallest.bytes < sourceBytes);
+    if (reduced.length) {
+      const candidates = [...reduced,{path:show.poster,width:sourceWidth}];
+      srcset = ' srcset="' + candidates.map(v => escape(v.path) + ' ' + v.width + 'w').join(', ') +
+        '" sizes="' + heroSizes + '"';
+      backdrop = reduced[0].path;
+    }
+  }
+  return `<div class="hero-poster" style="--poster-art:url('${escape(backdrop)}')"><img class="poster" src="${escape(show.poster)}"${srcset} width="${width}" height="${height}" alt="Постер сериала «${escape(show.name)}»" fetchpriority="high"></div>`;
+}
+
 function homeFor(show, seasons) {
   const tiles = [...seasons].map(([season, items]) =>
     `<a class="season-tile" href="${show.path(season)}" data-local-route><strong>${String(season).padStart(2, '0')}</strong><small>Сезон · ${items.length}</small></a>`
@@ -69,7 +114,7 @@ function homeFor(show, seasons) {
     .replace(/<p class="eyebrow hero-facts">.*?<\/p>/, `<p class="eyebrow hero-facts">${show.years} · ${show.genre}</p>`)
     .replace(/<p class="synopsis">.*?<\/p>/, `<p class="synopsis">${escape(show.synopsis)}</p>`)
     .replace(/(<p (?:id="continue-info" class="muted"|class="eyebrow catalog-facts")>).*?<\/p>/g, (_, open) => open + show.summary() + '</p>')
-    .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="${posterWidth}" height="${posterHeight}" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
+    .replace(/<div class="hero-poster".*?<\/div>/, () => heroPoster(show,posterWidth,posterHeight))
     .replace(/(<div id="home-seasons" class="season-tiles">)[\s\S]*?<\/div>/, (_, open) => open + '\n' + tiles + '\n</div>')
     .replace(/(<div class="credits"><a href=")[^"]+/, (_, open) => open + show.tvmaze);
   if (show.id === 'mentalist') return home;
@@ -142,26 +187,8 @@ for (const {id} of shows) {
   for (const [season, items] of seasons) pages.set(show.path(season), catalogPage(home, show, seasons, season, items));
 }
 
-// Thumbnails are derived from existing local posters. If a source changes, use the
-// original until the optional thumbnail maintenance command is rerun.
-const coverManifest = await read('assets/covers/manifest.json').then(JSON.parse).catch(error => {
-  if (error.code === 'ENOENT') return {};
-  throw error;
-});
 async function coverImage(show, index) {
-  const entry = coverManifest[show.id];
-  let variants = [];
-  if (entry?.source === show.poster) {
-    const source = await readFile(resolve(root, show.poster.split('?')[0]));
-    const hash = createHash('sha256').update(source).digest('hex');
-    if (hash === entry.sha256) {
-      const available = await Promise.all(entry.variants.map(async variant => {
-        try { await access(resolve(root, variant.path)); return variant; }
-        catch { return null; }
-      }));
-      variants = available.filter(Boolean);
-    }
-  }
+  const {variants} = posters.get(show.id);
   const src = variants[0]?.path || show.poster;
   const srcset = variants.length > 1 ? ' srcset="' + variants.map(v => escape(v.path) + ' ' + v.width + 'w').join(', ') +
     '" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px"' : '';

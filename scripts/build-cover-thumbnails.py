@@ -31,7 +31,7 @@ for show in shows:
       options = {'icc_profile': icc} if icc else {}
       thumbnail.save(output, 'WEBP', quality=88, method=6, **options)
       variants.append({'path': output.relative_to(ROOT).as_posix(), 'width': width})
-    manifest[show['id']] = {'source': show['poster'], 'sha256': sha256(source.read_bytes()).hexdigest(), 'variants': variants}
+    manifest[show['id']] = {'source': show['poster'], 'sha256': sha256(source.read_bytes()).hexdigest(), 'sourceWidth': poster.width, 'variants': variants}
 (target / 'manifest.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n')
 with Image.open(ROOT / 'assets' / 'konfoly-icon.png') as icon:
   icon.save(ROOT / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48), (96, 96)])
