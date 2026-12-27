@@ -5,9 +5,9 @@ import {runInNewContext} from 'node:vm';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const contacts = [
-  ['Правообладателям','konfolyDMCA@gmail.com'],
-  ['Поддержка','konfolySupport@gmail.com'],
-  ['Сотрудничество','konfolyTeam@gmail.com']
+  ['Правообладателям','konfolydmca@proton.me'],
+  ['Поддержка','konfolysupport@proton.me'],
+  ['Сотрудничество','konfolyteam@proton.me']
 ];
 
 test('each published page has one footer with three matching contact links', () => {
