@@ -136,8 +136,14 @@ footer{color:var(--muted);display:grid;gap:12px;margin-top:24px;padding:18px 0 1
 footer p{max-width:90ch}
 footer a{text-underline-offset:.2em}
 footer a:hover{color:var(--text)}
-.credits,.rights-contact{display:flex;flex-wrap:wrap;gap:8px 20px}
-.rights-contact{justify-content:space-between}
+.credits{display:flex;flex-wrap:wrap;gap:8px 20px}
+.rights-contact{display:grid;gap:12px 24px;max-width:90ch}
+.rights-contact a{width:fit-content;max-width:100%;text-decoration:none}
+.rights-contact strong{display:block;color:var(--text);font-weight:600}
+.rights-contact a:hover,.rights-contact a:focus-visible{text-decoration:underline}
+@container (min-width:46rem){
+  .rights-contact{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 .sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:min(92dvh,var(--tg-height,92dvh));overflow:auto;padding:18px 18px calc(18px + var(--safe-bottom));border:0;border-radius:var(--r-large) var(--r-large) 0 0;background:var(--container);color:var(--text)}
 .sheet[open]{animation:sheet-in .28s var(--spring)}.sheet::backdrop{background:var(--scrim)}
 @keyframes sheet-in{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
