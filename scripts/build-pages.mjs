@@ -47,7 +47,7 @@ function homeFor(show, seasons) {
     .replace(/(<p (?:id="continue-info" class="muted"|class="eyebrow catalog-facts")>).*?<\/p>/g, (_, open) => open + show.summary() + '</p>')
     .replace(/<div class="hero-poster".*?<\/div>/, `<div class="hero-poster" style="--poster-art:url('${show.poster}')"><img class="poster" src="${show.poster}" width="${posterWidth}" height="${posterHeight}" alt="Постер сериала «${show.name}»" fetchpriority="high"></div>`)
     .replace(/(<div id="home-seasons" class="season-tiles">)[\s\S]*?<\/div>/, (_, open) => open + '\n' + tiles + '\n</div>')
-    .replace(/(<footer>Konfoly <a href=")[^"]+/, (_, open) => open + show.tvmaze);
+    .replace(/(<div class="credits"><a href=")[^"]+/, (_, open) => open + show.tvmaze);
   if (show.id === 'mentalist') return home;
   const dynamic = home
     .replace('<meta name="theme-color" content="#100606">','<meta name="theme-color" content="#09151b">')
@@ -58,14 +58,15 @@ ${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.n
     .replace(/<select id="voice">.*?<\/select>/, '<select id="voice"><option value="auto">Автоматически</option></select>')
     .replace('<option value="fullhd">1080p при наличии</option>', '<option value="fullhd">Лучшее доступное</option>')
     .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p><div id="provider-list"');
-  if (show.queryRoutes) return dynamic.replace('</footer>', ' <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></footer>');
+  const credits = /(<div class="credits">.*?)<\/div>/;
+  if (show.queryRoutes) return dynamic.replace(credits, '$1 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></div>');
   return dynamic.replace('<div id="provider-list"', `
 <div class="official-sources muted" aria-label="Официальные площадки">Официальные площадки
   <a href="https://www.peacocktv.com/watch-online/tv/grimm/5771920406804707112" target="_blank" rel="noopener noreferrer">Peacock</a>
   <a href="https://www.ivi.tv/watch/grimm" target="_blank" rel="noopener noreferrer">Иви</a>
 </div>
 <div id="provider-list"`)
-    .replace('</footer>', ' <a href="https://ru.wikipedia.org/wiki/Список_эпизодов_телесериала_«Гримм»" target="_blank" rel="noopener noreferrer">Названия · Википедия ↗</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></footer>');
+    .replace(credits, '$1 <a href="https://ru.wikipedia.org/wiki/Список_эпизодов_телесериала_«Гримм»" target="_blank" rel="noopener noreferrer">Названия · Википедия ↗</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></div>');
 }
 
 function catalogPage(home, show, seasons, season, items) {
@@ -123,6 +124,8 @@ const cards = shows.map(show => `<article class="cover" data-id="${show.id}" dat
     <button class="hide-cover" aria-label="Скрыть · ${escape(show.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>`).join('\n');
+const landingFooter = template.match(/<footer>[\s\S]*?<\/footer>/)[0]
+  .replace(/  <div class="credits">.*?<\/div>\n/, '');
 const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
   .replace('data-series="mentalist"','class="landing"')
   .replace(/<title>.*?<\/title>/,'<title>Сериалы | konfoly</title>')
@@ -130,7 +133,7 @@ const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
   + '<script defer src="snow.js?v=1"></script><script defer src="landing.js?v=2"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0]
   + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')
-  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button></main></body></html>\n';
+  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
 pages.set('/',landing);
 
 await Promise.all([...pages].map(async ([path, html]) => {

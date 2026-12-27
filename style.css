@@ -132,7 +132,12 @@ progress{display:block;width:100%;height:5px;accent-color:var(--primary)}
 .select-field select{appearance:none;padding-inline-end:42px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23a7959e' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") right 14px center no-repeat}
 select,input[type=text]{min-height:48px;border:1px solid var(--outline);border-radius:var(--r-small);background:var(--surface);padding:8px 12px;width:100%}
 .switch-row{display:flex;align-items:center;gap:9px;min-height:48px}
-footer{color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:24px 0 0;padding:12px 0;font-size:.78rem}
+footer{color:var(--muted);display:grid;gap:12px;margin-top:24px;padding:18px 0 12px;border-top:1px solid color-mix(in srgb,var(--outline) 35%,transparent);font-size:.875rem;overflow-wrap:anywhere}
+footer p{max-width:90ch}
+footer a{text-underline-offset:.2em}
+footer a:hover{color:var(--text)}
+.credits,.rights-contact{display:flex;flex-wrap:wrap;gap:8px 20px}
+.rights-contact{justify-content:space-between}
 .sheet{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:min(92dvh,var(--tg-height,92dvh));overflow:auto;padding:18px 18px calc(18px + var(--safe-bottom));border:0;border-radius:var(--r-large) var(--r-large) 0 0;background:var(--container);color:var(--text)}
 .sheet[open]{animation:sheet-in .28s var(--spring)}.sheet::backdrop{background:var(--scrim)}
 @keyframes sheet-in{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
