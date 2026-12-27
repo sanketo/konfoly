@@ -61,7 +61,10 @@ function route() {
     : page === 'catalog' ? series.metadata(catalogSeason) : homeMetadata;
   document.title = metadata.title;
   meta.content = metadata.description;
-  canonical.href = new URL(publicPath,canonical.href).href;
+  // Only change the document identity after client-side navigation to another static
+  // page. Direct query/hash views must keep the original HTML canonical.
+  const canonicalUrl = new URL(canonicalDocumentPath(location.pathname, series),canonical.href).href;
+  if (canonical.href !== canonicalUrl) canonical.href = canonicalUrl;
   const publicView = next.item ? episodePath(next.item) : publicPath;
   window.konfolyMetricaPage?.(page,location.pathname === publicPath ? publicView : null);
   for (const panel of document.querySelectorAll('.page')) {

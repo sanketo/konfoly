@@ -1,5 +1,6 @@
 // Run from the checkout before publishing changes to the page shell or episode data.
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {access, mkdir, readFile, writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
@@ -18,12 +19,34 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[char]);
 
-function documentFor(html, path, metadata) {
+const websiteId = origin + '/#website';
+const absoluteAsset = path => new URL(path, origin + '/').href;
+const websiteSchema = {'@type':'WebSite','@id':websiteId,name:'Konfoly',url:origin + '/',inLanguage:'ru'};
+const schemaString = value => JSON.stringify(value).replace(/</g,'\\u003c');
+
+function documentFor(html, path, metadata, schema, image, imageAlt) {
+  const canonical = origin + path;
+  const social = [
+    ['og:site_name','Konfoly'], ['og:locale','ru_RU'], ['og:type','website'],
+    ['og:title',metadata.title], ['og:description',metadata.description], ['og:url',canonical],
+    ['og:image',absoluteAsset(image)], ['og:image:alt',imageAlt]
+  ].map(([name,value]) => `<meta property="${name}" content="${escape(value)}">`);
+  social.push('<meta name="twitter:card" content="summary">');
   return html
     .replace(/<title>.*?<\/title>/, () => `<title>${escape(metadata.title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, open) => open + escape(metadata.description))
-    .replace(/(<link rel="canonical" href=")[^"]*/, (_, open) => open + origin + path)
+    .replace(/(<link rel="canonical" href=")[^"]*/, (_, open) => open + canonical)
+    .replace(/<!-- SEO social metadata -->[\s\S]*?<!-- \/SEO social metadata -->/, () =>
+      '<!-- SEO social metadata -->\n' + social.join('\n') + '\n<!-- /SEO social metadata -->')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () =>
+      '<script type="application/ld+json">\n' + schemaString(schema) + '\n</script>')
     .replace(/class="skip" href="[^"]*"/, `class="skip" href="${path}#content"`);
+}
+
+function showSchema(show, seasons) {
+  return {'@context':'https://schema.org','@type':'TVSeries','@id':origin + show.homePath + '#series',
+    name:show.name,alternateName:show.original,url:origin + show.homePath,description:show.synopsis,
+    image:absoluteAsset(show.poster),genre:show.genre.split(' · '),numberOfSeasons:seasons.size,numberOfEpisodes:show.total()};
 }
 
 function homeFor(show, seasons) {
@@ -33,7 +56,8 @@ function homeFor(show, seasons) {
   const files = catalogs[show.id].map(src => `<script defer src="${src}"></script>`).join('\n');
   const title = show.queryRoutes ? ['assets/shows/'+show.id+'.png',800,310] : show.id === 'grimm' ? ['assets/grimm-title.png',1144,396] : ['assets/mentalist-title.png?v=17',1450,248];
   const [posterWidth,posterHeight] = show.id === 'grimm' ? [1200,2133] : [620,930];
-  const home = documentFor(template, show.homePath, show.homeMetadata())
+  const home = documentFor(template, show.homePath, show.homeMetadata(), showSchema(show,seasons),
+    show.poster, 'Постер сериала «' + show.name + '»')
     .replace(/data-series="[^"]+"/, `data-series="${show.id}"${show.color ? ' style="--accent:'+show.color+'"' : ''}`)
     .replace(/<!-- Series data -->[\s\S]*?<!-- \/Series data -->/, `<!-- Series data -->\n${files}\n<!-- /Series data -->`)
 
@@ -51,10 +75,6 @@ function homeFor(show, seasons) {
   if (show.id === 'mentalist') return home;
   const dynamic = home
     .replace('<meta name="theme-color" content="#100606">','<meta name="theme-color" content="#09151b">')
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">
-${JSON.stringify({'@context':'https://schema.org','@type':'TVSeries',name:show.name,alternateName:show.original,
-      url:origin + show.homePath,numberOfSeasons:seasons.size,numberOfEpisodes:show.total()},null,2)}
-</script>`)
     .replace(/<select id="voice">.*?<\/select>/, '<select id="voice"><option value="auto">Автоматически</option></select>')
     .replace('<option value="fullhd">1080p при наличии</option>', '<option value="fullhd">Лучшее доступное</option>')
     .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p><div id="provider-list"');
@@ -85,8 +105,15 @@ function catalogPage(home, show, seasons, season, items) {
       '</div></a></article>'
     ].join('');
   }).join('\n');
-  return documentFor(home, show.path(season), metadata)
-    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>\r?\n/, '')
+  const url = origin + show.path(season);
+  const schema = {'@context':'https://schema.org','@type':'CollectionPage',url,name:metadata.heading,
+    description:metadata.description,inLanguage:'ru',isPartOf:{'@id':websiteId},
+    about:{'@type':'TVSeries','@id':origin + show.homePath + '#series',name:show.name,url:origin + show.homePath},
+    mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((item,index) => ({
+      '@type':'ListItem',position:index+1,name:`${item.season} сезон, ${item.episode} серия — ${show.metadata(item.season,item).heading}`,
+      url:origin + show.path(item.season,item.episode)
+    }))}};
+  return documentFor(home, show.path(season), metadata, schema, show.poster, 'Постер сериала «' + show.name + '»')
     .replace('fetchpriority="high"', 'loading="lazy"')
     .replace('<section id="home" class="page home-page">', '<section id="home" class="page home-page" hidden>')
     .replace('<section id="catalog" class="page" hidden>', '<section id="catalog" class="page">')
@@ -115,25 +142,62 @@ for (const {id} of shows) {
   for (const [season, items] of seasons) pages.set(show.path(season), catalogPage(home, show, seasons, season, items));
 }
 
-const cards = shows.map(show => `<article class="cover" data-id="${show.id}" data-catalog="${show.catalogPath}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
-  <a href="${show.homePath}"><img src="${show.poster}" alt="" loading="lazy" width="400" height="600">
+// Thumbnails are derived from existing local posters. If a source changes, use the
+// original until the optional thumbnail maintenance command is rerun.
+const coverManifest = await read('assets/covers/manifest.json').then(JSON.parse).catch(error => {
+  if (error.code === 'ENOENT') return {};
+  throw error;
+});
+async function coverImage(show, index) {
+  const entry = coverManifest[show.id];
+  let variants = [];
+  if (entry?.source === show.poster) {
+    const source = await readFile(resolve(root, show.poster.split('?')[0]));
+    const hash = createHash('sha256').update(source).digest('hex');
+    if (hash === entry.sha256) {
+      const available = await Promise.all(entry.variants.map(async variant => {
+        try { await access(resolve(root, variant.path)); return variant; }
+        catch { return null; }
+      }));
+      variants = available.filter(Boolean);
+    }
+  }
+  const src = variants[0]?.path || show.poster;
+  const srcset = variants.length > 1 ? ' srcset="' + variants.map(v => escape(v.path) + ' ' + v.width + 'w').join(', ') +
+    '" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px"' : '';
+  return `<img src="${escape(src)}"${srcset} alt="" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"'} width="400" height="600">`;
+}
+const cards = (await Promise.all(shows.map(async (show,index) => `<article class="cover" data-id="${show.id}" data-catalog="${show.catalogPath}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
+  <a href="${show.homePath}">${await coverImage(show,index)}
   <strong>${escape(show.name)}</strong>
-  <small>${show.years}</small><small>${show.summary()}</small></a>
+  <small>${show.years}</small>
+  <small>${show.summary()}</small></a>
   <div class="cover-actions"><span>IMDb <b>${scores.get(show.id)}</b></span>
     <button class="star" aria-pressed="false" aria-label="В избранное · ${escape(show.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 15 9l6.8.9-4.9 4.8 1.2 6.7-6.1-3.2-6.1 3.2 1.2-6.7-4.9-4.8L9 9Z"/></svg></button>
     <button class="hide-cover" aria-label="Скрыть · ${escape(show.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
-</article>`).join('\n');
+</article>`))).join('\n');
 const landingFooter = template.match(/<footer>[\s\S]*?<\/footer>/)[0]
   .replace(/  <div class="credits">.*?<\/div>\n/, '');
-const landing = template.slice(0,template.indexOf('<!-- Series data -->'))
+const landingDescription = 'Konfoly — каталог сериалов с сезонами, названиями серий, оценками и личным прогрессом просмотра.';
+const landingMetadata = {title:'Konfoly — каталог сериалов',description:landingDescription};
+const landingSchema = {'@context':'https://schema.org','@graph':[
+  websiteSchema,
+  {'@type':'CollectionPage',url:origin + '/',name:landingMetadata.title,description:landingDescription,inLanguage:'ru',
+    isPartOf:{'@id':websiteId},mainEntity:{'@type':'ItemList',numberOfItems:shows.length,itemListElement:shows.map((show,index) => ({
+      '@type':'ListItem',position:index+1,name:show.name,url:origin+show.homePath
+    }))}}
+]};
+const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data -->')), '/', landingMetadata,
+  landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
-  .replace(/<title>.*?<\/title>/,'<title>Сериалы | konfoly</title>')
-  .replace(/<meta name="description".*/, '<meta name="description" content="Коллекция сериалов Konfoly. Сезоны, эпизоды и личный прогресс просмотра.">')
   + '<script defer src="snow.js?v=1"></script><script defer src="landing.js?v=2"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
+  + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0]
   + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')
-  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main><h1 class="page-title">Сериалы</h1><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
+    .replaceAll('href="/#','href="/mentalist/home/#')
+  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content"><h1 class="page-title">Сериалы</h1>'
+  + '<p class="muted">'+escape(landingDescription)+'</p><div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
 pages.set('/',landing);
 
 await Promise.all([...pages].map(async ([path, html]) => {

@@ -1,0 +1,282 @@
+{
+  "dexter": {
+    "source": "assets/shows/dexter.jpg",
+    "sha256": "5e4e0773d45c18810d9e6ce8d2deed24f3138b042fb3842b2c1c3acc23e60dd7",
+    "variants": [
+      {
+        "path": "assets/covers/dexter-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/dexter-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "new-blood": {
+    "source": "assets/shows/new-blood.jpg",
+    "sha256": "ae08242d3e9515df5b7759ec7006600e7306cdcff85224882e11e899061413bd",
+    "variants": [
+      {
+        "path": "assets/covers/new-blood-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/new-blood-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "resurrection": {
+    "source": "assets/shows/resurrection.jpg",
+    "sha256": "4af2eacc1fb5da52a05b88a8fb321bad526fc472180be9a7ccd9665db40ffd87",
+    "variants": [
+      {
+        "path": "assets/covers/resurrection-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/resurrection-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "original-sin": {
+    "source": "assets/shows/original-sin.jpg",
+    "sha256": "6d7f121e0e3743bd72e54c96b902525eb3a9dee171d1337f371e59f1708800e6",
+    "variants": [
+      {
+        "path": "assets/covers/original-sin-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/original-sin-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "grimm": {
+    "source": "assets/grimm-poster.webp?v=2",
+    "sha256": "fdf7ad1a269aebb01210ca4bec3bbf955bddc38edad889ebd676520250c39e7e",
+    "variants": [
+      {
+        "path": "assets/covers/grimm-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/grimm-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "ted-lasso": {
+    "source": "assets/shows/ted-lasso.jpg",
+    "sha256": "ec1ef3c4410d5cfed5eb2d4beaf707999156e15497b1401b4e871c23332176b9",
+    "variants": [
+      {
+        "path": "assets/covers/ted-lasso-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/ted-lasso-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "black-bird": {
+    "source": "assets/shows/black-bird.jpg",
+    "sha256": "0138eced3de1f94407e2ad7d001db5d83246640a2955c49adfdd1aa86891418e",
+    "variants": [
+      {
+        "path": "assets/covers/black-bird-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/black-bird-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "lost": {
+    "source": "assets/shows/lost.jpg",
+    "sha256": "3d5ffee41080d5e56b4486eebe54a141c54fe9df81aa27b91f71f4071f858c46",
+    "variants": [
+      {
+        "path": "assets/covers/lost-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/lost-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "mentalist": {
+    "source": "assets/mentalist-poster.webp?v=20",
+    "sha256": "f818b2edb06db0a820fab590a30f26c5386ca1ceef89a777897b67aa13d0257f",
+    "variants": [
+      {
+        "path": "assets/covers/mentalist-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/mentalist-620.webp",
+        "width": 620
+      }
+    ]
+  },
+  "sneaky-pete": {
+    "source": "assets/shows/sneaky-pete.jpg",
+    "sha256": "cbe879d7214fbe75744bfd5a5bacaadc5f44ccd3d140ac37b6fdbe5a4c0948ae",
+    "variants": [
+      {
+        "path": "assets/covers/sneaky-pete-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/sneaky-pete-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "white-collar": {
+    "source": "assets/shows/white-collar.jpg",
+    "sha256": "077d92ee0ba5aa74a8d60007337e442b82745fe39c018ccd166bdd9814f61613",
+    "variants": [
+      {
+        "path": "assets/covers/white-collar-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/white-collar-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "the-wire": {
+    "source": "assets/shows/the-wire.jpg",
+    "sha256": "f3e87cc60f7fc3d932aa0418285a370b422c95e97ef29271c0d083a557a858d0",
+    "variants": [
+      {
+        "path": "assets/covers/the-wire-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/the-wire-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "slow-horses": {
+    "source": "assets/shows/slow-horses.jpg",
+    "sha256": "de2e07a12875695d50e4f440b6ed8be4454c6c8ef820cc4bbff46cf567b2583f",
+    "variants": [
+      {
+        "path": "assets/covers/slow-horses-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/slow-horses-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "skins": {
+    "source": "assets/shows/skins.jpg",
+    "sha256": "5949a7526806a56d2c04eaf245214fcbb1edf71de56795b5cd27a12118df30dd",
+    "variants": [
+      {
+        "path": "assets/covers/skins-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/skins-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "tokyo-ghoul": {
+    "source": "assets/shows/tokyo-ghoul.jpg",
+    "sha256": "948b26b5e8b8cfe878c2aebd678896caae0a1c36a9ae0a93068b1fbb96db34a5",
+    "variants": [
+      {
+        "path": "assets/covers/tokyo-ghoul-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/tokyo-ghoul-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "twin-peaks": {
+    "source": "assets/shows/twin-peaks.jpg",
+    "sha256": "b39557ead5e24dcd25dbaf3d8161fa8f2b76c9e072d3f47c12198ab0f48692ff",
+    "variants": [
+      {
+        "path": "assets/covers/twin-peaks-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/twin-peaks-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "castle": {
+    "source": "assets/shows/castle.jpg",
+    "sha256": "8b0481fff7761545ff25048b7857c4c42b8f0780d11ec77700fc42e548771c12",
+    "variants": [
+      {
+        "path": "assets/covers/castle-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/castle-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "prodigal-son": {
+    "source": "assets/shows/prodigal-son.jpg",
+    "sha256": "78409d219473652d35c12d7e62e57020d0980146beecea1a9b559f034863db80",
+    "variants": [
+      {
+        "path": "assets/covers/prodigal-son-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/prodigal-son-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "person-of-interest": {
+    "source": "assets/shows/person-of-interest.jpg",
+    "sha256": "240e23da5888ac0653557ccc24d4e8d5933f6a0b431cbb835f34d01d3e64a4ee",
+    "variants": [
+      {
+        "path": "assets/covers/person-of-interest-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/person-of-interest-640.webp",
+        "width": 640
+      }
+    ]
+  },
+  "hellsing": {
+    "source": "assets/shows/hellsing.jpg",
+    "sha256": "8cd164469e13089c5b44186e32f40b6b6c9e17bc7421d5ff37d57ddaef5f39ef",
+    "variants": [
+      {
+        "path": "assets/covers/hellsing-320.webp",
+        "width": 320
+      },
+      {
+        "path": "assets/covers/hellsing-640.webp",
+        "width": 640
+      }
+    ]
+  }
+}

@@ -67,3 +67,15 @@ const allShows = (typeof library === 'undefined' ? [] : library).map(show => ({
 }));
 allShows.splice(4,0,grimmPages);
 allShows.splice(8,0,mentalistPages);
+
+// A canonical URL identifies the actual static document, not a query/hash player state.
+// This also keeps both hosting mirrors aligned with the canonical in the generated HTML.
+function canonicalDocumentPath(pathname, series) {
+  const path = pathname.replace(/\/index\.html$/, '/').replace(/\/?$/, '/');
+  if (series.queryRoutes) return series.homePath;
+  if (path === series.catalogPath) return path;
+  for (let season = 1; season <= series.counts.length; season++) {
+    if (path === series.path(season)) return path;
+  }
+  return series.homePath;
+}
