@@ -355,7 +355,8 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .chip input:checked::after,.switch-row input:checked::after{content:"";height:5px;width:9px;border-left:2px solid;border-bottom:2px solid;transform:translateY(-1px) rotate(-45deg)}
 .importance-toggle[aria-pressed=true]{background:var(--tonal);color:var(--on-tonal)}
 .plot-details{margin-top:14px;display:block}
-.plot-details summary{font-weight:750;cursor:pointer}
+.plot-details summary{font-weight:750;cursor:pointer;line-height:1.55}
+#reveal-episode-title{margin:0 0 8px;padding:4px 0;min-height:44px;text-align:start}
 .plot-details summary span{font-weight:500;font-size:.78rem;color:var(--muted);margin-inline-start:7px}
 #plot-content{display:grid;gap:10px;margin-top:14px}
 #plot-content a{width:fit-content}

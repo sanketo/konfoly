@@ -151,10 +151,10 @@ test('Grimm chooses the best available version while respecting an explicit voic
     fullhd:{sources:{mpegFullHdUrl:'https://test.okcdn.ru/1080.mp4'}},
     unlabeled:{sources:{mpegLowUrl:'https://test.okcdn.ru/low.mp4'}}
   });
-  assert.equal((await f.resolve()).label,'Studio B · Full HD');
+  assert.equal((await f.resolve()).label,'Studio B · 1080p');
   assert.equal((await f.resolve({voice:'Studio A'})).url,'https://test.okcdn.ru/720.mp4');
   assert.equal((await f.resolve({voice:'Studio B'})).url,'https://test.okcdn.ru/1080.mp4');
-  assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · HD');
+  assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · 720p');
   await assert.rejects(f.resolve({voice:'Неизвестный'}),/нет выбранной озвучки/);
 });
 
@@ -245,7 +245,7 @@ test('quality changes keep the media element and restore the old stream after fa
   Object.assign(video,{paused:true,currentTime:91.25,playbackRate:1.75,volume:0.4,muted:true,
     play(){assert.fail('paused playback must stay paused')}});
   video.emit('loadedmetadata');
-  assert.equal(video.choose({url:low,title:'HD',field:'mpegHighUrl'}),true);
+  assert.equal(video.choose({url:low,title:'720p',field:'mpegHighUrl'}),true);
   assert.equal(video.src,low);
   assert.equal(f.preferences.quality,'fullhd');
   assert.equal(video.memory.resumeTime,91.25);
@@ -347,5 +347,14 @@ test('legacy defaults and explicit quality ranking are distinct; a missing tier 
   assert.equal(fallback.url,'https://test.okcdn.ru/tiny');
   assert.equal(fallback.qualityNotice,'выбранное качество недоступно');
   assert.equal((await f.resolve({quality:'mpegTinyUrl'})).qualityNotice,'');
-  assert.ok(fallback.variants.every(variant=>!/^\d+p$/.test(variant.title)));
+  assert.deepEqual(Array.from(fallback.variants,v=>v.title),['2160p','1080p','720p','144p']);
+});
+
+test('CVH nominal numeric classes use only the source metadata response, including all six common tiers', async () => {
+  const sources=Object.fromEntries(['mpegFullHdUrl','mpegHighUrl','mpegMediumUrl','mpegLowUrl','mpegLowestUrl','mpegTinyUrl']
+    .map(field=>[field,'https://test.okcdn.ru/'+field]));
+  const f=grimmProvider({items:[{season:4,episode:11,voiceStudio:'A',vkId:'one'}]},{one:{sources}});
+  const result=await f.resolve();
+  assert.deepEqual(Array.from(result.variants,v=>v.title),['1080p','720p','480p','360p','240p','144p']);
+  assert.equal(f.requests.length,2); // playlist + video metadata, no requests to variants
 });

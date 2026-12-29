@@ -81,7 +81,9 @@ function route() {
   }
   platform.showBack(page !== 'home');
   if (page === 'catalog') renderCatalog();
+  else if ($('details-dialog').open) $('details-dialog').close();
   if (page === 'watch') renderWatch();
+  else clearEpisodeDisclosure();
 
   refreshHome();
   persist();
@@ -341,33 +343,41 @@ $('toggle-important').onclick = () => {
   renderCatalog();
 };
 for (const id of ['search','important-filter','unwatched-filter']) $(id).addEventListener('input',renderCatalog);
+let importanceRevealed = false;
 function showImportance(item) {
   editEpisode = item;
   setSelectValue('importance-override',preferences.importance[key(item)] || '');
   renderImportance(preferences.spoilers);
   openSheet('details-dialog');
 }
-function renderImportance(reveal) {
+function renderImportance(reveal = importanceRevealed) {
   const info = classification(editEpisode);
+  importanceRevealed = Boolean(reveal && info.importanceReason);
   const details = $('importance-details');
   const confidence = {high:'Высокая',medium:'Средняя',unknown:'Недостаточно данных',manual:'Ручная отметка'};
   details.replaceChildren(make('strong',null,importanceLabels[info.importance]),make('p','muted','Уверенность · ' + confidence[info.confidence]));
-  if (reveal && info.importanceReason) {
-    const source = make('a',null,'Синопсис в TVmaze ↗');
-    source.href = info.source;
-    source.target = '_blank';
-    source.rel = 'noopener noreferrer';
-    details.append(make('p',null,info.importanceReason),source);
+  if (importanceRevealed) {
+    details.append(make('p',null,info.importanceReason));
+    if (info.source) details.append(plotSource(info.source,'Синопсис в TVmaze ↗'));
   }
-  $('reveal-details').hidden = reveal || !info.importanceReason;
+  const revealButton = $('reveal-details');
+  revealButton.hidden = !info.importanceReason;
+  revealButton.textContent = importanceRevealed ? 'Скрыть сюжетное обоснование' : 'Показать сюжетное обоснование';
+  revealButton.setAttribute('aria-expanded',String(importanceRevealed));
 }
-$('reveal-details').onclick = () => renderImportance(true);
+$('reveal-details').onclick = () => renderImportance(!importanceRevealed);
+$('details-dialog').addEventListener('close',() => {
+  importanceRevealed = false;
+  editEpisode = null;
+  $('importance-details').replaceChildren();
+  $('reveal-details').setAttribute('aria-expanded','false');
+});
 $('importance-override').onchange = event => {
   const value = event.target.value;
   if (value) preferences.importance[key(editEpisode)] = value;
   else delete preferences.importance[key(editEpisode)];
   persist();
-  renderImportance(preferences.spoilers);
+  renderImportance();
   renderCatalog();
 };
 
@@ -403,34 +413,85 @@ const episodeRecaps = {
     ]
   }
 };
-function renderEpisodePlot(item) {
+// Keep real spoiler text out of the rendered DOM until the corresponding disclosure is open.
+let plotEntry = null;
+let revealedTitle = null;
+function plotSource(url,label) {
+  const link = make('a',null,label);
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+function renderEpisodeTitle(item) {
+  if (revealedTitle !== key(item)) revealedTitle = null;
+  const title = catalog.visibleTitle(item,preferences.spoilers || revealedTitle === key(item));
+  $('episode-title').textContent = title || 'Серия ' + item.episode;
+  const original = $('episode-title-original');
+  original.hidden = !title || title === item.title;
+  original.textContent = original.hidden ? '' : item.title;
+  const button = $('reveal-episode-title');
+  button.hidden = preferences.spoilers || key(item) !== series.hiddenTitle;
+  button.textContent = revealedTitle ? 'Скрыть название' : 'Показать название (спойлер)';
+  button.setAttribute('aria-expanded',String(revealedTitle === key(item)));
+}
+$('reveal-episode-title').onclick = () => {
+  revealedTitle = revealedTitle === key(current) ? null : key(current);
+  renderEpisodeTitle(current);
+};
+function paintEpisodePlot() {
   const plot = $('episode-plot');
-  if (plot.dataset.episode !== key(item)) {
-    plot.dataset.episode = key(item);
-    plot.open = preferences.spoilers;
-  }
-  const recap = series.id === 'mentalist' ? episodeRecaps[key(item)] : null;
-  const paragraphs = (recap?.paragraphs || item.recap || []).filter(text => text.trim());
-  plot.hidden = !paragraphs.length;
   const content = $('plot-content');
-  content.replaceChildren(...paragraphs.map(text => make('p',null,text)));
-  if (recap?.source) {
-    const link = make('a',null,'Источник пересказа ↗');
-    link.href = recap.source;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    content.append(link);
+  content.replaceChildren();
+  $('plot-warning').textContent = plot.open && !plot.hidden ? 'Спойлеры · скрыть' : 'Спойлеры · показать';
+  if (plot.hidden || !plot.open || !plotEntry) return;
+  const {reason,reasonSource,paragraphs,recapSource} = plotEntry;
+  if (reason) {
+    if (paragraphs.length) content.append(make('strong',null,'Почему серия важна'));
+    content.append(make('p',null,reason));
+    if (reasonSource) content.append(plotSource(reasonSource,'Синопсис в TVmaze ↗'));
+  }
+  if (paragraphs.length) {
+    if (reason) content.append(make('strong',null,'Пересказ'));
+    content.append(...paragraphs.map(text => make('p',null,text)));
+    if (recapSource) content.append(plotSource(recapSource,'Источник пересказа ↗'));
   }
 }
+function clearEpisodeDisclosure() {
+  revealedTitle = null;
+  $('episode-title').textContent = '';
+  $('episode-title-original').textContent = '';
+  $('episode-title-original').hidden = true;
+  $('reveal-episode-title').hidden = true;
+  $('reveal-episode-title').setAttribute('aria-expanded','false');
+  const plot = $('episode-plot');
+  plotEntry = null;
+  plot.open = false;
+  plot.hidden = true;
+  delete plot.dataset.episode;
+  paintEpisodePlot();
+}
+function renderEpisodePlot(item) {
+  const plot = $('episode-plot');
+  const changed = plot.dataset.episode !== key(item);
+  const recap = series.id === 'mentalist' ? episodeRecaps[key(item)] : null;
+  const paragraphs = (recap?.paragraphs || item.recap || []).filter(text => typeof text === 'string' && text.trim());
+  const info = classification(item);
+  const reason = info.importanceReason?.trim();
+  plotEntry = {paragraphs,reason,reasonSource:info.source,recapSource:recap?.source};
+  plot.dataset.episode = key(item);
+  plot.hidden = !paragraphs.length && !reason;
+  $('plot-heading').textContent = paragraphs.length ? 'Сюжет и развязка' : 'Сюжетная значимость';
+  if (plot.hidden) plot.open = false;
+  else if (changed) plot.open = preferences.spoilers;
+  paintEpisodePlot();
+}
+$('episode-plot').addEventListener('toggle',paintEpisodePlot);
 function renderWatch() {
   paintFavorite($('save-episode'), current);
   const index = episodeCatalog.indexOf(current);
   $('episode-number').textContent = 'СЕЗОН ' + current.season + ' · СЕРИЯ ' + current.episode;
-  const title = visibleTitle(current);
-  $('episode-title').textContent = title || 'Серия ' + current.episode;
-  const original = $('episode-title-original');
-  original.hidden = !title || title === current.title;
-  original.textContent = original.hidden ? '' : current.title;
+  renderEpisodeTitle(current);
   const description = $('episode-description');
   description.textContent = episodeDescriptionText(current);
   description.hidden = !description.textContent;
@@ -666,7 +727,15 @@ window.addEventListener('pageshow', event => {
   }
 });
 $('spoilers').checked = preferences.spoilers;
-$('spoilers').onchange = event => {preferences.spoilers=event.target.checked;$('episode-plot').open=preferences.spoilers;persist()};
+$('spoilers').onchange = event => {
+  preferences.spoilers = event.target.checked;
+  // Changing the default must discard a previously opened one-episode disclosure.
+  clearEpisodeDisclosure();
+  if (page === 'watch') renderWatch();
+  if (page === 'catalog') renderCatalog();
+  else $('episodes').replaceChildren();
+  persist();
+};
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
 for (const sheet of document.querySelectorAll('dialog')) sheet.addEventListener('close',() => platform.showBack(page !== 'home'));
 platform.configure(() => {

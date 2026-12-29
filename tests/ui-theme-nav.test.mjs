@@ -70,6 +70,6 @@ test('spoiler details remain collapsed unless explicitly enabled, empty descript
     assert.equal(store.preferences.spoilers,spoilers===true);
   }
   assert.match(read('scripts/show.html'),/<details class="watch-description plot-details" id="episode-plot" hidden>/);
-  assert.match(read('app.js'),/plot\.hidden = !paragraphs\.length/);
+  assert.match(read('app.js'),/plot\.hidden = !paragraphs\.length && !reason/);
   assert.match(read('app.js'),/description\.hidden = !description\.textContent/);
 });

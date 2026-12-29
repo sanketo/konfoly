@@ -107,7 +107,8 @@ function createCinemaPlayer(video,options={}){
    const button=document.createElement('button');
    button.type='button';
    button.textContent=variant.title;
-   button.title='Точное разрешение неизвестно до загрузки';
+   button.title='Номинальное качество источника: '+variant.title+'. Точное разрешение после загрузки.';
+   button.setAttribute('aria-label',variant.title+', номинальное качество источника');
    list.append(button);
    return button;
   });
@@ -126,8 +127,10 @@ function createCinemaPlayer(video,options={}){
   function measureResolution(){
    if(video.readyState===0||(video.currentSrc&&video.currentSrc!==options.variants[active].url))return;
    if(Number.isInteger(video.videoHeight)&&video.videoHeight>0){
-    buttons[active].textContent=video.videoHeight+'p';
-    buttons[active].title='Разрешение: '+video.videoHeight+'p';
+    const resolution=video.videoHeight+'p';
+    buttons[active].textContent=resolution;
+    buttons[active].title='Фактическое разрешение: '+resolution;
+    buttons[active].setAttribute('aria-label',resolution+', фактическое разрешение');
    }
    paint();
   }

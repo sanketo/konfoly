@@ -69,10 +69,14 @@ function nativeStream(streams,fields,season,episode) {
   return null;
 }
 
-// These keys describe stable provider tiers, not URLs or a promised pixel height.
+// Nominal CVH source classes (not measured video heights). The observed mapping
+// is documented by the independent CVH parser: github.com/ialakey/anime-dl-core
+// src/anime_dl_core/players/cvh.py. Keep the ambiguous 2K field nominal, not a
+// fabricated vertical resolution.
+// The player replaces the selected class with the measured videoHeight on load.
 const nativeQualityTiers = {
-  mpeg4kUrl:'4K',mpegQhdUrl:'QHD',mpeg2kUrl:'2K',mpegFullHdUrl:'Full HD',mpegHighUrl:'HD',
-  mpegMediumUrl:'SD',mpegLowUrl:'Ниже SD',mpegLowestUrl:'Очень низкое',mpegTinyUrl:'Самое низкое'
+  mpeg4kUrl:'2160p',mpegQhdUrl:'1440p',mpeg2kUrl:'2K',mpegFullHdUrl:'1080p',mpegHighUrl:'720p',
+  mpegMediumUrl:'480p',mpegLowUrl:'360p',mpegLowestUrl:'240p',mpegTinyUrl:'144p'
 };
 function nativeQualityPreference(value) {
   // Keep old defaults (including the legacy maximum-quality mode on other shows).
@@ -126,8 +130,8 @@ async function resolveNative(options, signal) {
     const {stream,item} = best;
     const measured = !dynamicVoices && season === 4 && episode === 11 && voice === 'ТВ3' && stream.field === 'mpegFullHdUrl';
     const qualityLabel = dynamicVoices || explicitQuality ? ' · ' + nativeQualityTiers[stream.field]
-      : stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
-        : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
+      : stream.field === 'mpegMediumUrl' ? ' · выбрано 480p'
+        : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · 1080p отсутствует, выбран 720p' : '';
     const variants = [];
     for (const [field,title] of Object.entries(nativeQualityTiers)) {
       const option = nativeStream(best.sources,[field],season,episode);
