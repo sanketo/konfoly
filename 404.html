@@ -24,13 +24,8 @@
       --primary: #ffb4b6;
       --on-primary: #541c23;
       --outline: #b49290;
-      --divider: #3b3339;
       --brand-filter: brightness(0) invert(1);
       --space: clamp(20px, 3vw, 40px);
-      --film: #110d10;
-      --film-edge: #653743;
-      --film-ink: #f6e1e3;
-      --film-mark: #dfb4bf;
       font: 16px/1.5 system-ui, sans-serif;
     }
     :root[data-theme=light] {
@@ -41,7 +36,6 @@
       --primary: #913e46;
       --on-primary: #fff;
       --outline: #836f78;
-      --divider: #e0cfd3;
       --brand-filter: none;
     }
     @media (prefers-color-scheme: light) {
@@ -53,7 +47,6 @@
         --primary: #913e46;
         --on-primary: #fff;
         --outline: #836f78;
-        --divider: #e0cfd3;
         --brand-filter: none;
       }
     }
@@ -72,19 +65,10 @@
     }
     a { color: inherit; }
     a:focus-visible { outline: 3px solid var(--outline); outline-offset: 5px; }
-    .top, main, footer { width: min(100%, 1200px); margin-inline: auto; }
-    .top { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .top, main { width: min(100%, 1200px); margin-inline: auto; }
+    .top { min-height: 62px; display: flex; align-items: center; justify-content: flex-start; gap: 16px; }
     .brand { display: flex; align-items: center; min-height: 48px; border-radius: 12px; }
     .brand img { display: block; width: clamp(140px, 19vw, 200px); height: auto; filter: var(--brand-filter); }
-    .status, .film-label, .film-count {
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: .73rem;
-      letter-spacing: .08em;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .status { color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
-    .status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
     main {
       flex: 1 0 auto;
       display: grid;
@@ -115,99 +99,28 @@
     @media (hover: hover) { .catalog-link:hover { transform: translateY(-2px); } }
     .catalog-link:active { transform: scale(.97); border-radius: 12px; }
 
-    /* An original empty film frame, without posters or video assets. */
-    .film {
-      position: relative;
-      isolation: isolate;
+    .error-code {
       min-width: 0;
-      min-height: 0;
-      padding: clamp(12px, 2vw, 24px);
-      border: 1px solid var(--film-edge);
-      border-radius: 26px;
-      background: linear-gradient(150deg, #28191e, #1a1117 58%, #351b24);
-      box-shadow: 0 20px 52px -25px #521b30a8;
+      margin: 0;
+      text-align: center;
+      color: var(--text);
+      font-size: clamp(7.5rem, 19vw, 17rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -.04em;
     }
-    .film-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      color: var(--film-mark);
-    }
-    .film-label, .film-count { font-size: clamp(.55rem, 1vw, .65rem); }
-    .perforations {
-      flex: 1 1 0;
-      height: 10px;
-      background: radial-gradient(ellipse at center, #110d10 60%, transparent 64%) 0 0 / 24px 10px repeat-x;
-    }
-    .film-screen {
-      position: relative;
-      margin-block: 12px;
-      min-width: 0;
-      overflow: hidden;
-      border: 1px solid #6b4850;
-      border-radius: 12px;
-      display: grid;
-      align-items: center;
-      justify-items: center;
-      aspect-ratio: 16 / 10;
-      color: var(--film-ink);
-      background:
-        radial-gradient(ellipse at 53% 45%, #7332496e 0%, #371e2790 30%, transparent 68%),
-        var(--film);
-    }
-    .film-screen::before {
-      content: '';
-      position: absolute;
-      inset: 9%;
-      border-radius: 3px;
-      background:
-        linear-gradient(var(--film-mark), var(--film-mark)) top left / 14px 1px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) top left / 1px 14px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) top right / 14px 1px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) top right / 1px 14px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) bottom left / 14px 1px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) bottom left / 1px 14px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) bottom right / 14px 1px no-repeat,
-        linear-gradient(var(--film-mark), var(--film-mark)) bottom right / 1px 14px no-repeat;
-      opacity: .8;
-      pointer-events: none;
-    }
-    .film-screen::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: .28;
-      background: repeating-linear-gradient(0deg, #0000 0 3px, #0003 3px 4px);
-    }
-    .number-art { display: block; width: 84%; height: auto; overflow: visible; }
-    .frame-zero { stroke: #f1a9b5; stroke-width: 10; fill: none; }
-    .frame-mark { stroke: var(--film-mark); stroke-width: 1.5; fill: none; }
-    .frame-digit { fill: currentColor; }
-    .frame-text { position: absolute; bottom: 13%; left: 0; right: 0; margin: 0; color: var(--film-mark); text-align: center; font: 600 clamp(.52rem, 1.35vw, .74rem)/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .16em; }
-    footer { border-top: 1px solid var(--divider); padding: 13px 0 0; color: var(--muted); font-size: .78rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     @media (max-width: 720px) {
       main { grid-template-columns: minmax(0, 540px); gap: 30px; text-align: left; padding-block: 24px 38px; }
-      .film { grid-row: 1; border-radius: 20px; padding: 13px; }
-      .film-screen { margin-block: 9px; }
+      .error-code { grid-row: 1; font-size: clamp(7.5rem, 38vw, 12.5rem); }
       h1 { font-size: clamp(2.6rem, 9.5vw, 4.3rem); max-width: 15ch; }
       .explanation { margin: 14px 0 22px; }
-      .film-label, .film-count { font-size: .58rem; }
     }
     @media (max-width: 360px) {
       .top { gap: 8px; }
-      .status { font-size: .65rem; }
       main { gap: 24px; }
       h1 { font-size: 2.45rem; }
-      .frame-text { letter-spacing: .09em; }
-      footer { flex-wrap: wrap; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-    @media (prefers-reduced-motion: no-preference) {
-      @keyframes reveal-frame { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
-      .film { animation: reveal-frame .35s ease-out both; }
-    }
   </style>
   <script defer src="/site-pages.js?v=4"></script>
   <script defer src="/legacy-episode.js?v=2"></script>
@@ -217,7 +130,6 @@
     <a class="brand" href="/" aria-label="Konfoly — каталог сериалов">
       <img src="/assets/konfoly-logo.svg?v=2" width="1580" height="211" alt="Konfoly">
     </a>
-    <span class="status">HTTP 404</span>
   </header>
   <main>
     <section class="copy" aria-labelledby="page-title">
@@ -228,20 +140,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
       </a>
     </section>
-    <div class="film" aria-hidden="true">
-      <div class="film-bar"><span class="film-label">KONFOLY</span><span class="perforations"></span><span class="film-count">04 A</span></div>
-      <div class="film-screen">
-        <svg class="number-art" viewBox="0 0 360 176" xmlns="http://www.w3.org/2000/svg" focusable="false">
-          <path class="frame-digit" d="M52 32h34L35 107h46V79h30v28h15v25h-15v26H81v-26H0v-24Z" transform="translate(10 -7)"/>
-          <path class="frame-zero" d="M162 26h36a23 23 0 0 1 23 23v74a23 23 0 0 1-23 23h-36a23 23 0 0 1-23-23V49a23 23 0 0 1 23-23Z" stroke-dasharray="177 15 177 15" stroke-linecap="square"/>
-          <path class="frame-mark" d="M180 11v9m0 132v9M125 86h8m94 0h8M171 86h18m-9-9v18"/>
-          <path class="frame-digit" d="M52 32h34L35 107h46V79h30v28h15v25h-15v26H81v-26H0v-24Z" transform="translate(224 -7)"/>
-        </svg>
-        <p class="frame-text">КАДР НЕ НАЙДЕН</p>
-      </div>
-      <div class="film-bar"><span class="film-count">00:00:04:04</span><span class="perforations"></span><span class="film-count">35 MM</span></div>
-    </div>
+    <p class="error-code">404</p>
   </main>
-  <footer><span>Страница не найдена</span><span>Konfoly</span></footer>
 </body>
 </html>
