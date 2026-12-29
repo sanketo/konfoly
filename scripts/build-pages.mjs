@@ -218,7 +218,7 @@ const landingSchema = {'@context':'https://schema.org','@graph':[
 const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data -->')), '/', landingMetadata,
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
-  + '<script defer src="snow.js?v=1"></script><script defer src="landing.js?v=2"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
+  + '<script defer src="snow.js?v=1"></script><script defer src="landing.js?v=3"></script><script defer src="metrica.js?v=3"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0]
   + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')

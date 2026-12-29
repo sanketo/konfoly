@@ -2,6 +2,10 @@
 if (/^#(watch|catalog|settings|tgWebApp)/.test(location.hash) ||
     new URLSearchParams(location.search).has('tgWebAppStartParam')) {
   location.replace('/mentalist/home/' + location.search + location.hash);
+} else {
+  document.addEventListener('DOMContentLoaded',() => {
+    window.konfolyMetricaPage?.('home','/');
+  },{once:true});
 }
 const systemTheme = matchMedia('(prefers-color-scheme: light)');
 function appearance() {
