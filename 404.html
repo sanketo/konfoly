@@ -91,7 +91,7 @@
       gap: clamp(36px, 6vw, 96px);
     }
     .copy { min-width: 0; }
-    h1 { margin: 0; max-width: 13ch; line-height: 1.065; letter-spacing: -.055em; font-size: clamp(2.6rem, 5.2vw, 4.65rem); font-weight: 780; }
+    h1 { margin: 0; max-width: 13ch; line-height: 1.065; letter-spacing: 0; font-size: clamp(2.6rem, 5.2vw, 4.65rem); font-weight: 780; }
     .explanation { margin: 20px 0 28px; max-width: 35ch; color: var(--muted); line-height: 1.6; font-size: clamp(1rem, 1.5vw, 1.15rem); }
     .catalog-link {
       display: inline-flex;
@@ -134,6 +134,24 @@
       line-height: 1;
       letter-spacing: -.04em;
     }
+    .error-code .soft-four {
+      display: block;
+      flex: 0 0 .59em;
+      width: .59em;
+      height: 1em;
+      overflow: visible;
+      color: var(--text);
+    }
+    .soft-four text {
+      font: 700 100px system-ui, sans-serif;
+      letter-spacing: 0;
+      fill: currentColor;
+      stroke: currentColor;
+      stroke-width: 3.8;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+      paint-order: stroke fill;
+    }
     .error-code .brand-zero {
       display: block;
       flex: 0 0 .66em;
@@ -153,7 +171,7 @@
       content: '';
       height: clamp(5px, .032em, 9px);
       width: 100%;
-      border-radius: 2px;
+      border-radius: 999px;
       background: var(--muted);
       opacity: .42;
     }
@@ -212,12 +230,12 @@
     <div class="code-visual">
       <span class="visual-rule rule-top" aria-hidden="true"></span>
       <div class="error-code" role="img" aria-label="404">
-        <span aria-hidden="true">4</span>
+        <svg class="soft-four" viewBox="0 0 59 100" aria-hidden="true" focusable="false"><text x="29.5" y="87.7" text-anchor="middle">4</text></svg>
         <!-- Exact first O glyph from /assets/konfoly-logo.svg, recolored only. -->
         <svg class="brand-zero" viewBox="226 -1 215 213" fill-rule="evenodd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
           <path transform="translate(9)" d="M 278.712 2.104 C 268.421 4.157, 255.790 11.743, 249.608 19.582 C 242.699 28.342, 241.632 32.109, 231.076 85 C 219.685 142.073, 219.183 146.903, 223.423 158.584 C 226.300 166.510, 231.772 174.766, 237.416 179.695 C 246.223 187.386, 251.489 188.922, 306.590 199.859 C 334.689 205.436, 359.575 210, 361.892 210 C 379.382 210, 397.923 198.311, 405.512 182.500 C 408.401 176.482, 410.283 168.373, 418.936 124.683 C 424.596 96.103, 429 71.362, 429 68.143 C 429 50.591, 418.170 33.147, 402.449 25.378 C 395.891 22.136, 389.917 20.712, 346.305 11.991 C 319.462 6.624, 294.350 1.988, 290.500 1.690 C 286.650 1.392, 281.345 1.578, 278.712 2.104 M 347.236 65.979 C 334.484 69.003, 327.270 84.664, 333.090 96.685 C 336.727 104.199, 344.787 109, 353.764 109 C 358.457 109, 367.163 103.969, 370.296 99.445 C 374 94.098, 374.967 85.820, 372.608 79.644 C 370.275 73.534, 364.703 68.286, 358.637 66.485 C 353.191 64.867, 352.122 64.820, 347.236 65.979"/>
         </svg>
-        <span aria-hidden="true">4</span>
+        <svg class="soft-four" viewBox="0 0 59 100" aria-hidden="true" focusable="false"><text x="29.5" y="87.7" text-anchor="middle">4</text></svg>
       </div>
       <span class="visual-rule rule-bottom" aria-hidden="true"></span>
     </div>
