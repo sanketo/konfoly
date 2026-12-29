@@ -9,9 +9,9 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'https://konfoly.duckdns.org';
 const read = file => readFile(resolve(root, file), 'utf8');
 const [template, pageScript] = await Promise.all([read('scripts/show.html'),Promise.all(['library.js','site-pages.js'].map(read)).then(parts=>parts.join('\n'))]);
-const shows = runInNewContext(pageScript + '\nallShows');
+const {shows, episodeDescriptionText} = runInNewContext(pageScript + '\n({shows:allShows,episodeDescriptionText})');
 const catalogs = {
-  ...Object.fromEntries(shows.filter(s=>s.queryRoutes).map(s=>[s.id,['data/'+s.id+'.js?v=6','story-notes.js?v=1']])),
+  ...Object.fromEntries(shows.filter(s=>s.queryRoutes).map(s=>[s.id,['data/'+s.id+'.js?v=7','story-notes.js?v=1']])),
   mentalist:['episodes.js?v=14','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
   grimm:['grimm-data.js?v=3']
 };
@@ -124,7 +124,15 @@ function homeFor(show, seasons) {
     .replace('<option value="fullhd">1080p при наличии</option>', '<option value="fullhd">Лучшее доступное</option>')
     .replace('<div id="provider-list"', '<p class="muted" role="status" id="voice-status"></p><div id="provider-list"');
   const credits = /(<div class="credits">.*?)<\/div>/;
-  if (show.queryRoutes) return dynamic.replace(credits, '$1 <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></div>');
+  if (show.queryRoutes) {
+    const sources = [...seasons.values()].flat().map(item => item.descriptionSource).filter(Boolean);
+    const links = [];
+    if (sources.some(source => source.name === 'TVmaze')) links.push(`<a href="${escape(show.tvmaze + '/episodes')}" target="_blank" rel="noopener noreferrer">Описания · TVmaze (адаптация на русском) ↗</a>`);
+    const wiki = sources.find(source => source.name === 'Wikipedia contributors');
+    if (wiki) links.push(`<a href="${escape(wiki.url)}" target="_blank" rel="noopener noreferrer">Сезон 3 · авторы Википедии (адаптация на русском) ↗</a>`);
+    links.push('<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>');
+    return dynamic.replace(credits, (_, existing) => existing + ' ' + links.join(' ') + '</div>');
+  }
   return dynamic.replace('<div id="provider-list"', `
 <div class="official-sources muted" aria-label="Официальные площадки">Официальные площадки
   <a href="https://www.peacocktv.com/watch-online/tv/grimm/5771920406804707112" target="_blank" rel="noopener noreferrer">Peacock</a>
@@ -146,7 +154,7 @@ function catalogPage(home, show, seasons, season, items) {
       `<img class="episode-image" src="${escape(item.image)}" alt="" loading="lazy" decoding="async">`,
       `<div class="episode-copy"><strong>С${item.season} · Серия ${item.episode}</strong>`,
       `<h2 class="episode-name">${escape(heading)}</h2>`,
-      item.description ? `<p class="episode-summary">${escape(item.description)}</p>` : '',
+      episodeDescriptionText(item) ? `<p class="episode-summary">${escape(episodeDescriptionText(item))}</p>` : '',
       '</div></a></article>'
     ].join('');
   }).join('\n');
@@ -221,7 +229,9 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   + '<script defer src="snow.js?v=2"></script><script defer src="landing.js?v=4"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0]
-  + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0].replace('Главная','Сериалы').replace('data-local-route="home"','aria-current="page"')
+  + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0]
+    .replace(/<a href="\/" data-local-route="home">[\s\S]*?<\/a>/,
+      '<a href="/" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Сериалы</a>')
     .replaceAll('href="/#','href="/mentalist/home/#')
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content"><h1 class="page-title">Сериалы</h1>'
   + '<div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';

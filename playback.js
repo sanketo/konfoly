@@ -64,8 +64,14 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     const video = make('video');
     let lastPosition = resumeTime;
     let hasMetadata = false;
-    let previousStream;
+    let previousStream, pendingQuality;
+    let qualityNotice = choices.qualityNotice || '';
+    let memoryStatus = '';
     let reconnectOnResume = false;
+
+    function displaySource() {
+      $('source-status').textContent = [label,qualityNotice,memoryStatus].filter(Boolean).join(' · ');
+    }
 
     function rememberPosition() {
       if (video.readyState > 0 && Number.isFinite(video.currentTime)) lastPosition = video.currentTime;
@@ -89,30 +95,36 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     video.preload = 'metadata';
     video.playbackRate = preferences.rate;
     $('screen').replaceChildren(video);
-    $('source-status').textContent = label;
+    displaySource();
     const ui = createCinemaPlayer(video,{
       title:'Сезон ' + item.season + ' · Серия ' + item.episode,
       rate:preferences.rate,volume:preferences.volume,play,
       variants:choices.variants,url,
       onQuality(option) {
-        if (media !== video || option.url === url || !hasMetadata) return;
+        // Only accept an actual variant of this mounted native stream. Persist the
+        // provider field (never its temporary URL) after its own metadata arrives.
+        const variant = option && choices.variants?.find(v => v.url === option.url && v.field === option.field);
+        if (source !== 'native' || media !== video || !variant ||
+            !Object.hasOwn(nativeQualityTiers,variant.field) || variant.url === url || !hasMetadata) return false;
         const paused = video.paused;
         previousStream = {url,label,metadata,paused};
+        pendingQuality = variant.field;
         resumeTime = lastPosition = video.currentTime;
         video.defaultPlaybackRate = video.playbackRate;
         hasMetadata = reconnectOnResume = false;
-        metadata = '';
-        label = choices.voiceLabel + ' · ' + option.title;
-        $('source-status').textContent = label;
+        metadata = qualityNotice = memoryStatus = '';
+        label = choices.voiceLabel + ' · ' + variant.title;
+        displaySource();
         $('quality-status').textContent = '';
-        video.src = url = option.url;
+        video.src = url = variant.url;
         if (!paused) play();
+        return true;
       },
       onRate(value){preferences.rate=value;persist()},
       onVolume(value){preferences.volume=value;persist()}
     });
     const stopMemory = bindPlaybackMemory(video,{season:item.season,episode:item.episode,source,combined,voice:source === 'native' ? preferences.voice : null},
-      status => {$('source-status').textContent = label + ' · ' + status},{
+      status => {memoryStatus = status; displaySource()},{
         storeKey:seriesId + '-progress-v1',get resumeTime(){return resumeTime},onSave(entry){
           saveViewing(entry);
           if (combined && entry.completed) {
@@ -124,11 +136,29 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       });
     const stopKeys = bindVideoKeys(video,document,ui.setBoost,play);
 
+    function currentMetadata() {
+      return media === video && video.readyState !== 0 &&
+        (!video.currentSrc || video.currentSrc === url);
+    }
     function updateQuality() {
-      const size = video.videoWidth > 0 ? video.videoWidth + ' × ' + video.videoHeight : '';
+      if (!currentMetadata()) return;
+      const measured = Number.isInteger(video.videoHeight) && video.videoHeight > 0;
+      const size = measured && video.videoWidth > 0 ? video.videoWidth + ' × ' + video.videoHeight : '';
       $('quality-status').textContent = [size,metadata].filter(Boolean).join(' · ');
+      if (!hasMetadata || !measured) return;
+      if (source === 'native' && choices.voiceLabel) {
+        label = choices.voiceLabel + ' · ' + video.videoHeight + 'p';
+        displaySource();
+      }
+      if (pendingQuality) {
+        preferences.quality = pendingQuality;
+        pendingQuality = null;
+        persist();
+      }
     }
     function loaded() {
+      // Ignore a queued notification from an abandoned or superseded media load.
+      if (!currentMetadata()) return;
       previousStream = null;
       hasMetadata = true;
       rememberPosition();
@@ -149,10 +179,11 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
         const failed = url;
         const {paused} = previousStream;
         ({url,label,metadata} = previousStream);
-        previousStream = null;
+        previousStream = pendingQuality = null;
         ui.rejectQuality(failed,url);
-        label += ' · выбранное качество недоступно';
-        $('source-status').textContent = label;
+        qualityNotice = 'выбранное качество недоступно';
+        memoryStatus = '';
+        displaySource();
         video.src = url;
         if (!paused) play();
         return;

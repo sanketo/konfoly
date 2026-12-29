@@ -1,4 +1,8 @@
 // Shared by the static page builder and the browser. Each page loads one show’s catalog.
+function episodeDescriptionText(item) {
+  const text = item.description?.trim() || '';
+  return text && item.descriptionSource?.kind === 'official_teaser' ? 'Анонс: ' + text : text;
+}
 const seriesPages = {
   homeMetadata() {
     return {
@@ -22,7 +26,7 @@ const seriesPages = {
       return {
         heading: name,
         title: `${this.name} · ${item.season} сезон, ${item.episode} серия · ${name} | Konfoly`,
-        description: [`${this.name}, сезон ${item.season}, серия ${item.episode}.`, item.description].filter(Boolean).join(' ')
+        description: [`${this.name}, сезон ${item.season}, серия ${item.episode}.`, episodeDescriptionText(item)].filter(Boolean).join(' ')
       };
     }
     return {

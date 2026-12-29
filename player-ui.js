@@ -98,7 +98,7 @@ function createCinemaPlayer(video,options={}){
    reveal(button);
   });
  }
- if(options.variants?.length>1){
+ if(options.variants?.length>1&&options.variants.some(v=>v.url===options.url)){
   const menu=document.createElement('details');
   menu.className='cinema-quality cinema-menu';
   menu.innerHTML='<summary><span></span>'+icon('chevron')+'</summary><div class="cinema-speed-options" role="group" aria-label="Качество видео"></div>';
@@ -107,6 +107,7 @@ function createCinemaPlayer(video,options={}){
    const button=document.createElement('button');
    button.type='button';
    button.textContent=variant.title;
+   button.title='Точное разрешение неизвестно до загрузки';
    list.append(button);
    return button;
   });
@@ -122,20 +123,29 @@ function createCinemaPlayer(video,options={}){
    menu.hidden=buttons.filter(b=>!b.hidden).length<2;
    badge.hidden=!menu.hidden;
   }
-  on(video,'loadedmetadata',()=>{
-   if(video.videoHeight)buttons[active].textContent=video.videoHeight+'p';
+  function measureResolution(){
+   if(video.readyState===0||(video.currentSrc&&video.currentSrc!==options.variants[active].url))return;
+   if(Number.isInteger(video.videoHeight)&&video.videoHeight>0){
+    buttons[active].textContent=video.videoHeight+'p';
+    buttons[active].title='Разрешение: '+video.videoHeight+'p';
+   }
    paint();
-  });
+  }
+  on(video,'loadedmetadata',measureResolution);
+  on(video,'resize',measureResolution);
   bindMenu(menu,trigger,list,button=>{
    const index=buttons.indexOf(button);
-   if(active===index||video.readyState===0)return;
+   if(index<0||active===index||video.readyState===0)return;
+   // Do not move the selection if playback is already switching streams.
+   if(!options.onQuality(options.variants[index]))return;
    active=index;
    paint();
-   options.onQuality(options.variants[index]);
   });
   rejectQuality=(failed,current)=>{
-   buttons[active].hidden=true;
-   active=options.variants.findIndex(v=>v.url===current);
+   const failedIndex=options.variants.findIndex(v=>v.url===failed);
+   const currentIndex=options.variants.findIndex(v=>v.url===current);
+   if(failedIndex>=0)buttons[failedIndex].hidden=true;
+   if(currentIndex>=0)active=currentIndex;
    paint();
   };
  }

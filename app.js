@@ -298,7 +298,8 @@ function episodeCard(item) {
   copy.append(make('strong',null,'С' + item.season + ' · Серия ' + item.episode));
   const name = visibleTitle(item);
   copy.append(make('h2','episode-name',name || 'Название скрыто'));
-  if (item.description) copy.append(make('p','episode-summary',item.description));
+  const summary = episodeDescriptionText(item);
+  if (summary) copy.append(make('p','episode-summary',summary));
   const timeToResume = catalog.resumeTime(record);
   const time = record.duration > 0 ? Math.max(1,Math.round(record.duration/60)) + ' мин' : '≈ 43 мин';
   const durationLabel = timeToResume ? 'Продолжить с ' + playbackTime(timeToResume)
@@ -431,8 +432,19 @@ function renderWatch() {
   original.hidden = !title || title === current.title;
   original.textContent = original.hidden ? '' : current.title;
   const description = $('episode-description');
-  description.textContent = current.description?.trim() || '';
+  description.textContent = episodeDescriptionText(current);
   description.hidden = !description.textContent;
+  if (!description.hidden && current.descriptionSource) {
+    const sourceInfo = current.descriptionSource;
+    const source = make('a','muted',sourceInfo.name === 'Wikipedia contributors' ? 'Википедия ↗' : 'TVmaze ↗');
+    source.href = sourceInfo.url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.title = 'Источник · Краткое изложение на русском · ' + sourceInfo.license;
+    const credit = make('small');
+    credit.append(source);
+    description.append(' ',credit);
+  }
   renderEpisodeRatings(current);
   renderEpisodePlot(current);
   $('episode-season-link').href = series.path(current.season);

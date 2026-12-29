@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const code = ['episodes.js','catalog.js','viewer-store.js','telegram-sync.js']
+const code = ['episodes.js','catalog.js','providers.js','viewer-store.js','telegram-sync.js']
   .map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
 const {episodes, catalog, createViewerStore, createTelegramSync} = runInNewContext(
   code + '\n({episodes:episodeCatalog,catalog:createCatalog(episodeCatalog,[],{}),createViewerStore,createTelegramSync})',
@@ -162,4 +162,21 @@ test('empty, invalid and complete histories', () => {
   store.merge(episodes.map(({season,episode}) => ({season,episode,updatedAt:100,completed:true})));
   assert.equal(store.seasonProgress().completed,151);
   assert.ok(store.seasonProgress().seasons.every(s => s.fraction === 1));
+});
+
+test('quality preference accepts legacy modes and whitelisted provider fields only', () => {
+  for (const quality of ['hd','fullhd','mpegFullHdUrl','mpegHighUrl','mpegTinyUrl','mpeg4kUrl']) {
+    const {store,local,open}=fixture(null,{quality});
+    assert.equal(store.preferences.quality,quality);
+    store.persist(sample);
+    assert.equal(local.get('mentalist-personal-v1').quality,quality);
+    assert.equal(open().store.preferences.quality,quality);
+  }
+  for (const quality of ['https://private.example/video','mpegOtherUrl','__proto__',['mpegTinyUrl'],null]) {
+    const {store,local}=fixture(null,{quality});
+    assert.equal(store.preferences.quality,'fullhd');
+    store.preferences.quality=quality;
+    store.persist(sample);
+    assert.equal(local.get('mentalist-personal-v1').quality,'fullhd');
+  }
 });

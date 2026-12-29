@@ -56,7 +56,10 @@ button:disabled{opacity:.45;cursor:default}
 @media(max-width:350px){
  .top{flex-wrap:wrap}
 }
-.brand{display:flex;align-items:center;min-inline-size:0;min-block-size:48px}
+.brand{display:flex;align-items:center;gap:10px;min-inline-size:0;min-block-size:48px;text-decoration:none}
+.brand-catalog{flex:none;padding-inline-start:10px;border-inline-start:1px solid color-mix(in srgb,var(--muted) 32%,transparent);color:var(--muted);font-size:.72rem;font-weight:650;white-space:nowrap}
+.landing .brand-catalog{display:none}
+@media(max-width:350px){.brand{gap:7px}.brand-catalog{padding-inline-start:7px}}
 .brand img{display:block;inline-size:clamp(140px,19vw,200px);max-inline-size:100%;block-size:auto}
 :root:not([data-theme=light]) .brand img{filter:brightness(0) invert(1)}
 .navigation{position:fixed;z-index:8;bottom:0;inset-inline:max(env(safe-area-inset-left),var(--tg-left,0px)) max(env(safe-area-inset-right),var(--tg-right,0px));display:flex;background:var(--container);padding:6px 4px calc(6px + var(--safe-bottom));justify-content:space-around}
@@ -70,7 +73,6 @@ main{width:min(100%,1280px);margin:auto;padding:12px var(--space) 0;container-ty
 .hero-copy{min-width:0}
 .show-wordmark{width:min(100%,540px);margin:12px 0 6px}
 [data-series=grimm] .hero{background:linear-gradient(125deg,var(--container) 36%,var(--surface))}
-[data-series=grimm] .screen-empty button{background:var(--primary);color:var(--on-primary)}
 .show-wordmark img{display:block;width:100%;height:auto}
 :root:not([data-theme=light]) .show-wordmark img{filter:brightness(0) invert(1)}
 :root[data-series=grimm][data-theme=light] .show-wordmark img{filter:brightness(0)}
@@ -120,7 +122,10 @@ progress{display:block;width:100%;height:5px;accent-color:var(--primary)}
 .screen video,.screen iframe{display:block;width:100%;height:100%;border:0;object-fit:contain}
 .screen-empty{display:grid;place-content:center;justify-items:center;gap:8px;height:100%;text-align:center;padding:10px}
 .screen-empty p{font-size:.84rem}
-.screen-empty button{background:#ffb3b1;color:#5c171c}
+.screen-empty .filled{background:var(--primary);color:var(--on-primary)}
+.screen-empty .tonal{background:var(--tonal);color:var(--on-tonal)}
+[data-player-style=mono] .screen-empty .filled{background:var(--text);color:var(--surface)}
+[data-player-style=mono] .screen-empty .tonal{background:var(--high);color:var(--text)}
 .screen-empty button:active{border-radius:var(--r-pill)}
 .watch-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);padding:10px 2px;font-size:.84rem}
 .watch-status span{min-width:0;overflow-wrap:anywhere}
@@ -533,11 +538,17 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  .cover small{font-size:.74rem}
 }
 
+@media(max-width:899px){
+ .top{position:sticky;top:var(--safe-top);z-index:9;background:var(--surface)}
+}
 @supports ((backdrop-filter:blur(16px)) or (-webkit-backdrop-filter:blur(16px))){
  .navigation{
   background:color-mix(in srgb,var(--container) 79%,transparent);
   -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent);
+ }
+ @media(max-width:899px){
+  .top{background:color-mix(in srgb,var(--surface) 79%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
  }
 }
 
@@ -560,11 +571,15 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  content:var(--motif) / "";font-size:.64em;margin-inline-start:.6em;
  color:color-mix(in srgb,var(--season-ink) 78%,var(--text));
 }
+#settings .page-title::after{content:none}
 :is([data-season=spring],[data-season=autumn]) .snowflake{
  background:var(--season-ink);width:7px;height:5px;border-radius:70% 0;rotate:32deg;
 }
 @media(max-width:550px){.snowflake:nth-child(n+19){display:none}}
-@media(prefers-reduced-transparency:reduce){.navigation{background:var(--container);backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){
+ .navigation{background:var(--container);-webkit-backdrop-filter:none;backdrop-filter:none}
+ @media(max-width:899px){.top{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+}
 
 .watch-status:not(:has(span:not(:empty))),.rating-list:empty,
 #watch-voice-status:empty,#voice-status:empty,.episode-summary:empty{display:none}

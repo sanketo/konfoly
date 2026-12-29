@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-const scripts = ['grimm-data.js','site-pages.js','catalog.js','routes.js','viewer-store.js','telegram-sync.js'];
+const scripts = ['grimm-data.js','site-pages.js','catalog.js','routes.js','providers.js','viewer-store.js','telegram-sync.js'];
 const {show, episodes, ratings, catalog, chooseRoute, createViewerStore, createTelegramSync} = runInNewContext(
   scripts.map(read).join('\n') + '\n({show:grimmPages, episodes:episodeCatalog, ratings:externalRatingData,' +
   'catalog:createCatalog(episodeCatalog,episodeTitlesRu,importanceCatalog,grimmPages),' +

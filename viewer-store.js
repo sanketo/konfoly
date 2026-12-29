@@ -32,12 +32,13 @@ function createViewerStore({catalog, episodes, providers, rates, read, write, re
     importance:saved.importance || {},
     selected:providers.some(provider => provider.id === saved.selected) ? saved.selected : 'native',
     voice:validVoice(saved.voice) ? saved.voice : (seriesId === 'mentalist' ? 'ТВ3' : 'auto'),
-    quality:saved.quality === 'hd' ? 'hd' : 'fullhd',
+    quality:nativeQualityPreference(saved.quality),
     rate:rates.includes(saved.rate) ? saved.rate : 1,
     volume:typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 1 ? saved.volume : 1
   };
 
   function persist(current) {
+    preferences.quality = nativeQualityPreference(preferences.quality);
     const {theme, newYear, spoilers} = preferences;
     if (theme !== appearance.theme || newYear !== appearance.newYear || spoilers !== appearance.spoilers) {
       Object.assign(appearance,{theme,newYear,spoilers});

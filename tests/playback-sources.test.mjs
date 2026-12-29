@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 const code = ['providers.js','playback.js']
   .map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
 function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
-  const calls = [], goals = [];
+  const calls = [], goals = [], persisted = [];
   const nodes = new Map();
   function make(tag, _, text) {
     const events = new Map();
@@ -38,6 +38,7 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
     },
     createCinemaPlayer:(video,options)=>{
       video.choose = options.onQuality;
+      video.variants = options.variants;
       return {destroy(){},rejectQuality(url){video.failedQuality=url}};
     },
     bindPlaybackMemory:(video,context,status,memory)=>{video.memory=memory;return ()=>{}},
@@ -45,9 +46,9 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
     watchPlaybackHealth:(_, fn) => { fail=fn; return ()=>{}; }
   });
   const preferences = {voice:'TVShows',quality:'fullhd',selected:'native'};
-  const player = createPlayback({getEpisode:()=>episode,preferences,persist(){},openSources(){},
+  const player = createPlayback({getEpisode:()=>episode,preferences,persist(){persisted.push({...preferences})},openSources(){},
     onGoal: goal => goals.push(goal)});
-  return {$,calls,goals,player,resolveNative,preferences,fail:(...args)=>fail(...args)};
+  return {$,calls,goals,persisted,player,resolveNative,preferences,fail:(...args)=>fail(...args)};
 }
 
 test('native stream failing before metadata is resolved again once', async () => {
@@ -244,14 +245,107 @@ test('quality changes keep the media element and restore the old stream after fa
   Object.assign(video,{paused:true,currentTime:91.25,playbackRate:1.75,volume:0.4,muted:true,
     play(){assert.fail('paused playback must stay paused')}});
   video.emit('loadedmetadata');
-  video.choose({url:low,title:'HD'});
+  assert.equal(video.choose({url:low,title:'HD',field:'mpegHighUrl'}),true);
   assert.equal(video.src,low);
+  assert.equal(f.preferences.quality,'fullhd');
   assert.equal(video.memory.resumeTime,91.25);
   assert.equal(video.defaultPlaybackRate,1.75);
   f.fail('error',4);
   assert.equal(video.src,high);
   assert.equal(video.failedQuality,low);
+  assert.equal(f.preferences.quality,'fullhd');
   assert.equal(video.volume,0.4);
   assert.equal(video.muted,true);
   assert.equal(f.$('screen').querySelector('video'),video);
+});
+
+function loadMetadata(video,{src=video.src,height=1080,width=Math.round(height*16/9)}={}) {
+  Object.assign(video,{currentSrc:src,readyState:1,videoHeight:height,videoWidth:width});
+  video.emit('loadedmetadata');
+}
+
+test('confirmed quality field survives next episode and temporary fallback without storing stream URLs', async () => {
+  const episode = {season:1,episode:1};
+  const mediaUrl = part => 'https://test.okcdn.ru/' + episode.episode + '-' + part + '.mp4';
+  const f = fixture(() => ({items:[{...episode,voiceStudio:'TVShows',vkId:String(episode.episode)}]}),
+    () => ({sources:{mpegFullHdUrl:mediaUrl('full'),mpegLowestUrl:mediaUrl('small'),
+      ...(episode.episode !== 3 ? {mpegTinyUrl:mediaUrl('tiny')} : {})}}),episode);
+  await f.player.launch('native');
+  let video = f.$('screen').querySelector('video');
+  loadMetadata(video);
+  video.emit('playing');
+  const calls = f.calls.length;
+  const before = f.persisted.length;
+  const old = video.src;
+  const tiny = video.variants.find(v=>v.field==='mpegTinyUrl');
+  assert.equal(video.choose(tiny),true);
+  assert.equal(f.preferences.quality,'fullhd');
+  assert.equal(f.persisted.length,before);
+  // A queued notification for the prior stream cannot confirm the new choice.
+  loadMetadata(video,{src:old,height:1080});
+  assert.equal(f.preferences.quality,'fullhd');
+  // Nor can a second selection supersede a quality switch before metadata.
+  assert.equal(video.choose(video.variants.find(v=>v.field==='mpegLowestUrl')),false);
+  loadMetadata(video,{src:tiny.url,height:144,width:256});
+  assert.equal(f.preferences.quality,'mpegTinyUrl');
+  assert.equal(f.persisted.at(-1).quality,'mpegTinyUrl');
+  assert.equal(f.persisted.length,before+1);
+  assert.ok(!JSON.stringify(f.persisted).includes(tiny.url));
+  assert.equal(f.$('quality-status').textContent,'256 × 144');
+  assert.match(f.$('source-status').textContent,/144p/);
+  assert.equal(f.calls.length,calls);
+  video.emit('playing');
+  assert.deepEqual(f.goals,['play_intent','playback_start']);
+  for (const [number,expected,height] of [[2,'tiny',144],[3,'small',240],[4,'tiny',144]]) {
+    episode.episode=number;
+    await f.player.launch('native');
+    video=f.$('screen').querySelector('video');
+    assert.equal(video.src,mediaUrl(expected));
+    loadMetadata(video,{height});
+    assert.equal(f.preferences.quality,'mpegTinyUrl');
+    if(number===3)assert.match(f.$('source-status').textContent,/выбранное качество недоступно/);
+  }
+});
+
+test('bad, failed, cancelled or superseded quality changes never persist the preference', async () => {
+  for (const outcome of ['failed','abort','switchEpisode']) {
+    const f=fixture(testPlaylist,()=>({sources:{
+      mpegFullHdUrl:'https://test.okcdn.ru/full',mpegLowUrl:'https://test.okcdn.ru/low'
+    }}));
+    await f.player.launch('native');
+    const video=f.$('screen').querySelector('video');
+    loadMetadata(video);
+    const option=video.variants.find(v=>v.field==='mpegLowUrl');
+    assert.equal(video.choose({...option,field:'https://not-a-quality.example'}),false);
+    assert.equal(video.choose({...option,url:'https://not-a-stream.example'}),false);
+    assert.equal(video.choose(option),true);
+    // Metadata without video dimensions is not a confirmed video preference.
+    if(outcome==='switchEpisode')loadMetadata(video,{height:0,width:0});
+    assert.equal(f.preferences.quality,'fullhd');
+    if(outcome==='failed') {
+      f.fail('error',4);
+      loadMetadata(video,{height:1080});
+      assert.ok(video.failedQuality);
+    } else if(outcome==='abort') f.fail('error',1);
+    else f.player.clearMedia();
+    loadMetadata(video,{src:option.url,height:240});
+    assert.equal(f.preferences.quality,'fullhd');
+    assert.ok(f.persisted.every(p=>p.quality==='fullhd'));
+    assert.deepEqual(f.goals,['play_intent']);
+  }
+});
+
+test('legacy defaults and explicit quality ranking are distinct; a missing tier prefers a lower tier', async () => {
+  const f=grimmProvider({items:[{season:4,episode:11,voiceStudio:'A',vkId:'one'}]},{
+    one:{sources:{mpeg4kUrl:'https://test.okcdn.ru/4k',mpegFullHdUrl:'https://test.okcdn.ru/full',
+      mpegHighUrl:'https://test.okcdn.ru/hd',mpegTinyUrl:'https://test.okcdn.ru/tiny'}}
+  });
+  assert.equal((await f.resolve()).url,'https://test.okcdn.ru/4k');
+  assert.equal((await f.resolve({quality:'hd'})).url,'https://test.okcdn.ru/hd');
+  assert.equal((await f.resolve({quality:'mpegFullHdUrl'})).url,'https://test.okcdn.ru/full');
+  const fallback=await f.resolve({quality:'mpegLowUrl'});
+  assert.equal(fallback.url,'https://test.okcdn.ru/tiny');
+  assert.equal(fallback.qualityNotice,'выбранное качество недоступно');
+  assert.equal((await f.resolve({quality:'mpegTinyUrl'})).qualityNotice,'');
+  assert.ok(fallback.variants.every(variant=>!/^\d+p$/.test(variant.title)));
 });
