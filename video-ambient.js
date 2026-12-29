@@ -1,4 +1,5 @@
 function bindVideoAmbient(video,canvas) {
+  if (document.documentElement.dataset.effects === 'false') return () => {};
   const context = canvas?.getContext('2d',{alpha:false});
   if (!context) return () => {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

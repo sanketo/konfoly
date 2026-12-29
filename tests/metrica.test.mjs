@@ -9,7 +9,7 @@ const scripts = html => Array.from(read(html).matchAll(/<script defer src="([^"?
 function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram = false, savedLaunch = false} = {}) {
   const documentEvents = new EventTarget(), windowEvents = new EventTarget();
   const redirects = [], tags = [];
-  const element = () => ({style:{}, dataset:{}, setAttribute(){}, replaceChildren(){}});
+  const element = () => ({style:{getPropertyValue(){return ''},setProperty(){}}, dataset:{}, setAttribute(){}, replaceChildren(){}});
   const card = {...element(),dataset:{id:'mentalist',catalog:'/mentalist/?season=0'},
     querySelector(selector) {
       return selector === 'a' ? {pathname:'/mentalist/'} : element();
@@ -26,7 +26,7 @@ function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram =
   const context = {
     document, location:{origin:page.origin,pathname:page.pathname,
       search:page.search,hash:page.hash,replace: target => redirects.push(target)},
-    URLSearchParams,
+    URLSearchParams, setTimeout(){}, clearTimeout(){},
     localStorage:{getItem: () => null, setItem(){}},
     sessionStorage:{getItem: key => key === 'mentalist-tg-launch' && savedLaunch ? '1' : null},
     matchMedia: () => ({matches:false,addEventListener(){}}),

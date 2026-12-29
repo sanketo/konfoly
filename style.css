@@ -540,3 +540,36 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 8%,transparent);
  }
 }
+
+:root[data-accent]:not([data-accent=series]){
+ --primary:color-mix(in srgb,var(--accent) 64%,white);--on-primary:#101114;
+ --tonal:color-mix(in srgb,var(--accent) 34%,#131417);--on-tonal:white;
+}
+:root[data-accent]:not([data-accent=series])[data-theme=light]{
+ --primary:color-mix(in srgb,var(--accent) 56%,black);--on-primary:white;
+ --tonal:color-mix(in srgb,var(--accent) 26%,white);--on-tonal:#141417;
+}
+[data-player-style=mono] .cinema-player{--tint:#eee;--ink:#202124}
+[data-effects=false] .video-ambient{display:none}
+[data-season=winter]{--season-ink:#79bada;--motif:"❄"}
+[data-season=holiday]{--season-ink:#e7ad45;--motif:"✧ ❄ ✧"}
+[data-season=spring]{--season-ink:#df85ad;--motif:"✿"}
+[data-season=summer]{--season-ink:#e29b26;--motif:"☀"}
+[data-season=autumn]{--season-ink:#cb7139;--motif:"❦"}
+:root[data-season]:not([data-season=off]) .page-title::after{
+ content:var(--motif) / "";font-size:.64em;margin-inline-start:.6em;
+ color:color-mix(in srgb,var(--season-ink) 78%,var(--text));
+}
+:is([data-season=spring],[data-season=autumn]) .snowflake{
+ background:var(--season-ink);width:7px;height:5px;border-radius:70% 0;rotate:32deg;
+}
+@media(max-width:550px){.snowflake:nth-child(n+19){display:none}}
+@media(prefers-reduced-transparency:reduce){.navigation{background:var(--container);backdrop-filter:none}}
+
+.watch-status:not(:has(span:not(:empty))),.rating-list:empty,
+#watch-voice-status:empty,#voice-status:empty,.episode-summary:empty{display:none}
+@media(min-width:900px){
+ .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr;align-items:start}
+ .settings-card:first-child{grid-row:span 2}
+ .page{scroll-margin-block-start:calc(var(--safe-top) + 82px)}
+}

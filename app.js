@@ -620,13 +620,37 @@ $('theme-toggle').onclick = () => {
   setSelectValue('theme',document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
   $('theme').onchange({target:$('theme')});
 };
-function applyNewYear() { renderSnow(preferences.newYear); }
-$('new-year').checked = preferences.newYear;
-$('new-year').onchange = event => {
-  preferences.newYear = event.target.checked;
-  applyNewYear();
+const design = readDesign(preferences.newYear);
+function paintDesign() {
+  for (const id of ['accent','seasonal','playerStyle']) setSelectValue(id,design[id]);
+  $('effects').checked = design.effects;
+  applyDesign(design);
+  applyTheme();
+}
+function saveDesign() {
+  try { localStorage.setItem('konfoly-design-v1',JSON.stringify(design)); } catch {}
+  paintDesign();
+}
+for (const id of Object.keys(appearanceDefaults)) {
+  $(id).onchange = event => {
+    design[id] = id === 'effects' ? event.target.checked : event.target.value;
+    saveDesign();
+  };
+}
+$('reset-design').onclick = () => {
+  Object.assign(design,appearanceDefaults);
+  setSelectValue('theme','auto');
+  preferences.theme = 'auto';
+  preferences.newYear = false;
   persist();
+  saveDesign();
 };
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    Object.assign(design,readDesign(preferences.newYear));
+    paintDesign();
+  }
+});
 $('spoilers').checked = preferences.spoilers;
 $('spoilers').onchange = event => {preferences.spoilers=event.target.checked;$('episode-plot').open=preferences.spoilers;persist()};
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',applyTheme);
@@ -672,8 +696,7 @@ function browserRoute() {
 }
 window.addEventListener('popstate',browserRoute);
 window.addEventListener('hashchange',browserRoute);
-applyTheme();
-applyNewYear();
+paintDesign();
 renderSeriesRatings();
 route();
 

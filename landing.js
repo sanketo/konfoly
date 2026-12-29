@@ -65,6 +65,6 @@ restore.onclick = () => {
 };
 window.addEventListener('pageshow',() => {
   refreshShelf();
-  renderSnow(appearance().newYear === true);
+  applyDesign(readDesign(appearance().newYear === true));
 });
 refreshShelf();
