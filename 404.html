@@ -9,11 +9,22 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/konfoly-icon.svg">
   <script>
-    // Match the catalogue's saved appearance; otherwise CSS follows the system.
-    try {
-      const theme = JSON.parse(localStorage.getItem('konfoly-appearance-v1'))?.theme;
-      if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-    } catch {}
+    // Match the catalogue's saved appearance and its shared seasonal setting.
+    const errorSystemTheme = matchMedia('(prefers-color-scheme: light)');
+    function errorAppearance() {
+      try { return JSON.parse(localStorage.getItem('konfoly-appearance-v1')) || {}; }
+      catch { return {}; }
+    }
+    function applyErrorTheme() {
+      const {theme} = errorAppearance();
+      document.documentElement.dataset.theme = ['light','dark'].includes(theme) ? theme : errorSystemTheme.matches ? 'light' : 'dark';
+    }
+    errorSystemTheme.addEventListener('change', applyErrorTheme);
+    window.addEventListener('pageshow', () => {
+      applyErrorTheme();
+      if (typeof renderSnow === 'function') renderSnow(errorAppearance().newYear === true);
+    });
+    applyErrorTheme();
   </script>
   <style>
     :root {
@@ -57,6 +68,7 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
+      isolation: isolate;
       background: var(--surface);
       color: var(--text);
       padding-inline: max(var(--space), env(safe-area-inset-left)) max(var(--space), env(safe-area-inset-right));
@@ -99,19 +111,55 @@
     @media (hover: hover) { .catalog-link:hover { transform: translateY(-2px); } }
     .catalog-link:active { transform: scale(.97); border-radius: 12px; }
 
+    .code-visual {
+      min-width: 0;
+      display: grid;
+      justify-items: center;
+      gap: .03em;
+      font-size: clamp(7.5rem, 19vw, 17rem);
+    }
     .error-code {
+      width: 100%;
       min-width: 0;
       margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .065em;
       text-align: center;
       color: var(--text);
-      font-size: clamp(7.5rem, 19vw, 17rem);
+      font-size: inherit;
+      transform: translateY(-.026em);
       font-weight: 700;
       line-height: 1;
       letter-spacing: -.04em;
     }
+    .error-code .brand-zero {
+      display: block;
+      flex: 0 0 .66em;
+      width: .66em;
+      height: .66em;
+      margin-inline: .018em -.018em;
+      transform: translateY(.026em);
+      fill: var(--primary);
+    }
+    .visual-rule {
+      width: min(100%, 2.04em);
+      aspect-ratio: 400 / 19;
+      display: grid;
+      align-items: center;
+    }
+    .visual-rule::before {
+      content: '';
+      height: clamp(5px, .032em, 9px);
+      width: 100%;
+      border-radius: 2px;
+      background: var(--muted);
+      opacity: .42;
+    }
     @media (max-width: 720px) {
       main { grid-template-columns: minmax(0, 540px); gap: 30px; text-align: left; padding-block: 24px 38px; }
-      .error-code { grid-row: 1; font-size: clamp(7.5rem, 38vw, 12.5rem); }
+      .code-visual { grid-row: 1; font-size: clamp(7.5rem, 38vw, 12.5rem); }
       h1 { font-size: clamp(2.6rem, 9.5vw, 4.3rem); max-width: 15ch; }
       .explanation { margin: 14px 0 22px; }
     }
@@ -121,7 +169,27 @@
       h1 { font-size: 2.45rem; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+    /* Seasonal effect: same rules as style.css and same renderer as the catalogue. */
+    [hidden] { display: none !important; }
+    :root[data-new-year=true]{--snow-color:#f2faff}
+    :root[data-theme=light][data-new-year=true]{--snow-color:#628494}
+    .snow-field{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+    .snowflake{
+     position:absolute;top:var(--snow-y);left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);
+     border-radius:50%;background:var(--snow-color);opacity:var(--snow-opacity)
+    }
+    @media(max-width:550px){.snowflake:nth-child(n+101){display:none}}
+    @media(prefers-reduced-motion:no-preference){
+     .snowflake{top:0;animation:holiday-snow var(--snow-duration) linear var(--snow-delay) infinite}
+    }
+    @keyframes holiday-snow{
+     from{transform:translate3d(0,-6px,0);opacity:0}
+     8%,92%{opacity:var(--snow-opacity)}
+     to{transform:translate3d(var(--snow-drift),calc(100dvh + 6px),0);opacity:0}
+    }
   </style>
+  <script defer src="/snow.js?v=1"></script>
   <script defer src="/site-pages.js?v=4"></script>
   <script defer src="/legacy-episode.js?v=2"></script>
 </head>
@@ -131,6 +199,7 @@
       <img src="/assets/konfoly-logo.svg?v=2" width="1580" height="211" alt="Konfoly">
     </a>
   </header>
+  <div id="snow-field" class="snow-field" hidden aria-hidden="true"></div>
   <main>
     <section class="copy" aria-labelledby="page-title">
       <h1 id="page-title">Кадр потерялся</h1>
@@ -140,7 +209,18 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
       </a>
     </section>
-    <p class="error-code">404</p>
+    <div class="code-visual">
+      <span class="visual-rule rule-top" aria-hidden="true"></span>
+      <div class="error-code" role="img" aria-label="404">
+        <span aria-hidden="true">4</span>
+        <!-- Exact first O glyph from /assets/konfoly-logo.svg, recolored only. -->
+        <svg class="brand-zero" viewBox="226 -1 215 213" fill-rule="evenodd" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+          <path transform="translate(9)" d="M 278.712 2.104 C 268.421 4.157, 255.790 11.743, 249.608 19.582 C 242.699 28.342, 241.632 32.109, 231.076 85 C 219.685 142.073, 219.183 146.903, 223.423 158.584 C 226.300 166.510, 231.772 174.766, 237.416 179.695 C 246.223 187.386, 251.489 188.922, 306.590 199.859 C 334.689 205.436, 359.575 210, 361.892 210 C 379.382 210, 397.923 198.311, 405.512 182.500 C 408.401 176.482, 410.283 168.373, 418.936 124.683 C 424.596 96.103, 429 71.362, 429 68.143 C 429 50.591, 418.170 33.147, 402.449 25.378 C 395.891 22.136, 389.917 20.712, 346.305 11.991 C 319.462 6.624, 294.350 1.988, 290.500 1.690 C 286.650 1.392, 281.345 1.578, 278.712 2.104 M 347.236 65.979 C 334.484 69.003, 327.270 84.664, 333.090 96.685 C 336.727 104.199, 344.787 109, 353.764 109 C 358.457 109, 367.163 103.969, 370.296 99.445 C 374 94.098, 374.967 85.820, 372.608 79.644 C 370.275 73.534, 364.703 68.286, 358.637 66.485 C 353.191 64.867, 352.122 64.820, 347.236 65.979"/>
+        </svg>
+        <span aria-hidden="true">4</span>
+      </div>
+      <span class="visual-rule rule-bottom" aria-hidden="true"></span>
+    </div>
   </main>
 </body>
 </html>
