@@ -11,9 +11,9 @@ const read = file => readFile(resolve(root, file), 'utf8');
 const [template, pageScript] = await Promise.all([read('scripts/show.html'),Promise.all(['library.js','site-pages.js'].map(read)).then(parts=>parts.join('\n'))]);
 const shows = runInNewContext(pageScript + '\nallShows');
 const catalogs = {
-  ...Object.fromEntries(shows.filter(s=>s.queryRoutes).map(s=>[s.id,['data/'+s.id+'.js?v=2','story-notes.js?v=1']])),
-  mentalist:['episodes.js?v=13','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
-  grimm:['grimm-data.js?v=2']
+  ...Object.fromEntries(shows.filter(s=>s.queryRoutes).map(s=>[s.id,['data/'+s.id+'.js?v=6','story-notes.js?v=1']])),
+  mentalist:['episodes.js?v=14','episode-titles-ru.js?v=24','importance.js?v=14','ratings-data.js?v=21'],
+  grimm:['grimm-data.js?v=3']
 };
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'

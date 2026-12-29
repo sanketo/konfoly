@@ -408,14 +408,14 @@ function renderEpisodePlot(item) {
     plot.dataset.episode = key(item);
     plot.open = preferences.spoilers;
   }
-  const recap = series.id === 'mentalist' && episodeRecaps[key(item)];
-  const rating = externalRatingData.episodes[key(item)];
+  const recap = series.id === 'mentalist' ? episodeRecaps[key(item)] : null;
+  const paragraphs = (recap?.paragraphs || item.recap || []).filter(text => text.trim());
+  plot.hidden = !paragraphs.length;
   const content = $('plot-content');
-  content.replaceChildren(...(recap ? recap.paragraphs.map(text => make('p',null,text)) :
-    [make('p','muted','Подробного пересказа на Konfoly пока нет.')]));
-  if (recap || rating) {
-    const link = make('a',null,recap ? 'Источник пересказа ↗' : 'Сюжет эпизода на ' + episodeRatingSource + ' ↗');
-    link.href = recap?.source || rating.url || 'https://www.imdb.com/title/' + rating.id + '/plotsummary/';
+  content.replaceChildren(...paragraphs.map(text => make('p',null,text)));
+  if (recap?.source) {
+    const link = make('a',null,'Источник пересказа ↗');
+    link.href = recap.source;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     content.append(link);
@@ -430,7 +430,9 @@ function renderWatch() {
   const original = $('episode-title-original');
   original.hidden = !title || title === current.title;
   original.textContent = original.hidden ? '' : current.title;
-  $('episode-description').textContent = current.description || '';
+  const description = $('episode-description');
+  description.textContent = current.description?.trim() || '';
+  description.hidden = !description.textContent;
   renderEpisodeRatings(current);
   renderEpisodePlot(current);
   $('episode-season-link').href = series.path(current.season);
