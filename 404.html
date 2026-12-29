@@ -22,7 +22,9 @@
     errorSystemTheme.addEventListener('change', applyErrorTheme);
     window.addEventListener('pageshow', () => {
       applyErrorTheme();
-      if (typeof renderSnow === 'function') renderSnow(errorAppearance().newYear === true);
+      if (typeof readDesign === 'function' && typeof applyDesign === 'function') {
+        applyDesign(readDesign(errorAppearance().newYear === true));
+      }
     });
     applyErrorTheme();
   </script>
@@ -197,7 +199,12 @@
      position:absolute;top:var(--snow-y);left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);
      border-radius:50%;background:var(--snow-color);opacity:var(--snow-opacity)
     }
-    @media(max-width:550px){.snowflake:nth-child(n+101){display:none}}
+    [data-season=spring]{--season-ink:#df85ad}
+    [data-season=autumn]{--season-ink:#cb7139}
+    :is([data-season=spring],[data-season=autumn]) .snowflake{
+     background:var(--season-ink);width:7px;height:5px;border-radius:70% 0;rotate:32deg;
+    }
+    @media(max-width:550px){.snowflake:nth-child(n+19){display:none}}
     @media(prefers-reduced-motion:no-preference){
      .snowflake{top:0;animation:holiday-snow var(--snow-duration) linear var(--snow-delay) infinite}
     }
@@ -207,7 +214,7 @@
      to{transform:translate3d(var(--snow-drift),calc(100dvh + 6px),0);opacity:0}
     }
   </style>
-  <script defer src="/snow.js?v=1"></script>
+  <script defer src="/snow.js?v=2"></script>
   <script defer src="/site-pages.js?v=4"></script>
   <script defer src="/legacy-episode.js?v=2"></script>
 </head>
