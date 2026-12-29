@@ -1,9 +1,24 @@
 // One controller owns the active request, video listeners and local file URL.
 function createPlayback({getEpisode, catalog, preferences, persist, openSources,
-                         saveViewing, historyFor, onProgress}) {
+                         saveViewing, historyFor, onProgress, onGoal}) {
   const seriesId = catalog?.seriesId || 'mentalist';
   let media, releaseMedia, fileUrl, request, pendingPosition = 0;
-  function clearMedia() {
+  let attempt;
+  function reportGoal(goal) {
+    // Metrics never interfere with playback and carry no media or account data.
+    try { onGoal?.(goal); } catch {}
+  }
+  function beginAttempt() {
+    attempt = new Set();
+    reportGoal('play_intent');
+  }
+  function confirmGoal(goal) {
+    if (!attempt || attempt.has(goal)) return;
+    attempt.add(goal);
+    reportGoal(goal);
+  }
+  function clearMedia(keepAttempt = false) {
+    if (!keepAttempt) attempt = null;
     request?.abort();
     request = null;
     releaseMedia?.();
@@ -57,7 +72,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     function reconnect() {
       if (media !== video) return;
       rememberPosition();
-      launch(source,lastPosition,1);
+      launch(source,lastPosition,1,true);
     }
     function play() {
       if (reconnectOnResume || (source !== 'file' && hasMetadata && video.error)) reconnect();
@@ -102,6 +117,10 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       rememberPosition();
       updateQuality();
     }
+    function playing() {
+      if (media === video) confirmGoal('playback_start');
+    }
+    video.addEventListener('playing',playing);
     video.addEventListener('loadedmetadata',loaded);
     video.addEventListener('resize',updateQuality);
     video.addEventListener('pause',rememberPosition);
@@ -123,6 +142,10 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       }
       rememberPosition();
       pendingPosition = lastPosition;
+      // MEDIA_ERR_ABORTED (1) is cancellation, not a playback failure.
+      if (failure === 'stall' || (failure === 'error' && [2,3,4].includes(code))) {
+        confirmGoal('playback_error');
+      }
       clearMedia();
       playbackError(failure === 'stall'
         ? 'Поток перестал отвечать. Можно повторить с места остановки или выбрать другой источник.'
@@ -133,6 +156,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       stopMemory();
       stopKeys();
       ui.destroy();
+      video.removeEventListener('playing',playing);
       video.removeEventListener('loadedmetadata',loaded);
       video.removeEventListener('resize',updateQuality);
       video.removeEventListener('pause',rememberPosition);
@@ -145,7 +169,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
   function configuredSource() {
     return preferences.sources[catalog.key(getEpisode())] || preferences.template;
   }
-  async function launch(id,time = 0,recoveryAttempt = 0) {
+  async function launch(id,time = 0,recoveryAttempt = 0,keepAttempt = false) {
     const current = getEpisode();
     if (id === 'file') { pendingPosition = time; $('file').click(); return; }
     if (id === 'custom' && !configuredSource()) { openSources('custom'); return; }
@@ -153,7 +177,8 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     preferences.selected = id;
     pendingPosition = time;
     persist();
-    clearMedia();
+    clearMedia(true);
+    if (!keepAttempt || !attempt) beginAttempt();
     if (id === 'native') {
       const controller = new AbortController();
       request = controller;
@@ -167,7 +192,10 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
         mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
         if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
       } catch (error) {
-        if (request === controller) playbackError(controller.signal.aborted ? 'Источник не ответил за 15 секунд.' : error.message);
+        if (request === controller) {
+          confirmGoal('playback_error');
+          playbackError(controller.signal.aborted ? 'Источник не ответил за 15 секунд.' : error.message);
+        }
       } finally {
         clearTimeout(timeout);
         if (request === controller) request = null;
@@ -197,6 +225,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
 
   function openFile(file, time) {
     clearMedia();
+    beginAttempt();
     preferences.selected = 'file';
     persist();
     fileUrl = URL.createObjectURL(file);
@@ -209,6 +238,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
   }
   return {
     clearMedia, startPlayback, launch, configuredSource, openFile, showIdle,
+    relaunch: (id,time) => launch(id,time,0,true),
     get active() { return Boolean(media || request); },
     get position() { return media?.currentTime ?? pendingPosition; },
     setPosition(time) { pendingPosition = time; }

@@ -6,15 +6,19 @@ import {runInNewContext} from 'node:vm';
 const code = ['providers.js','playback.js']
   .map(file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')).join('\n');
 function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
-  const calls = [];
+  const calls = [], goals = [];
   const nodes = new Map();
   function make(tag, _, text) {
+    const events = new Map();
     return {
       tag,textContent:text,children:[],
       append(...items){this.children.push(...items)},
       replaceChildren(...items){this.children=items},
       get firstElementChild(){return this.children[0]},
-      addEventListener(){}, removeEventListener(){}, pause(){}, removeAttribute(){}, load(){},
+      querySelector(tag){return this.children.find(x => x.tag === tag)},
+      addEventListener(type,fn){events.set(type,fn)},
+      removeEventListener(type,fn){if (events.get(type) === fn) events.delete(type)},
+      emit(type){events.get(type)?.()}, pause(){}, removeAttribute(){}, load(){},
       play(){return Promise.resolve()}
     };
   }
@@ -25,6 +29,8 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
   let fail;
   const {createPlayback,resolveNative} = runInNewContext(code + '\n({createPlayback,resolveNative})',{
     URL,AbortController,setTimeout,clearTimeout,document:{},$,make,playbackTime:String,
+    location:{origin:'https://konfoly.duckdns.org'},
+    isMobileCinema:()=>false,
     fetch: async url => {
       const path = new URL(url).pathname;
       calls.push(path);
@@ -36,8 +42,9 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
     watchPlaybackHealth:(_, fn) => { fail=fn; return ()=>{}; }
   });
   const preferences = {voice:'TVShows',quality:'fullhd',selected:'native'};
-  const player = createPlayback({getEpisode:()=>episode,preferences,persist(){},openSources(){}});
-  return {$,calls,player,resolveNative,preferences,fail:(...args)=>fail(...args)};
+  const player = createPlayback({getEpisode:()=>episode,preferences,persist(){},openSources(){},
+    onGoal: goal => goals.push(goal)});
+  return {$,calls,goals,player,resolveNative,preferences,fail:(...args)=>fail(...args)};
 }
 
 test('native stream failing before metadata is resolved again once', async () => {
@@ -48,11 +55,13 @@ test('native stream failing before metadata is resolved again once', async () =>
   await f.player.launch('native');
   f.fail('error',4);
   await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.goals,['play_intent']);
   assert.equal(f.$('screen').firstElementChild.src,'https://test.okcdn.ru/2.mp4');
   f.fail('error',4);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(stream,2);
   assert.ok(f.$('screen').firstElementChild.children.some(x => x.textContent === 'Повторить'));
+  assert.deepEqual(f.goals,['play_intent','playback_error']);
 });
 
 test('accepts the provider’s observed VK CDN hosts, but not lookalikes', async () => {
@@ -143,4 +152,73 @@ test('Grimm chooses the best available version while respecting an explicit voic
   assert.equal((await f.resolve({voice:'Studio B'})).url,'https://test.okcdn.ru/1080.mp4');
   assert.equal((await f.resolve({quality:'hd'})).label,'Studio A · HD');
   await assert.rejects(f.resolve({voice:'Неизвестный'}),/нет выбранной озвучки/);
+});
+
+const testPlaylist = () => ({items:[{season:1,episode:1,voiceStudio:'TVShows',vkId:'1'}]});
+const testVideo = () => ({sources:{mpegHighUrl:'https://test.okcdn.ru/test.mp4'}});
+
+test('one HTML5 playback start per deliberate attempt, including rebuffering and relaunch', async () => {
+  const f = fixture(testPlaylist,testVideo);
+  await f.player.launch('native');
+  const first = f.$('screen').firstElementChild;
+  first.emit('loadedmetadata');
+  assert.deepEqual(f.goals,['play_intent']);
+  first.emit('playing');
+  first.emit('pause');
+  first.emit('timeupdate');
+  first.emit('playing');
+  assert.deepEqual(f.goals,['play_intent','playback_start']);
+  f.fail('error',4);
+  await new Promise(resolve => setImmediate(resolve));
+  f.$('screen').firstElementChild.emit('playing');
+  await f.player.relaunch('native',0);
+  first.emit('playing');
+  f.$('screen').firstElementChild.emit('playing');
+  assert.deepEqual(f.goals,['play_intent','playback_start']);
+  f.player.clearMedia();
+  await f.player.launch('native');
+  f.$('screen').firstElementChild.emit('playing');
+  assert.deepEqual(f.goals,['play_intent','playback_start','play_intent','playback_start']);
+});
+
+test('iframe load never confirms playback', async () => {
+  const f = fixture(testPlaylist,testVideo);
+  await f.player.launch('namy');
+  const frame = f.$('screen').firstElementChild;
+  assert.equal(frame.tag,'iframe');
+  frame.emit('load');
+  assert.deepEqual(f.goals,['play_intent']);
+});
+
+test('failed native resolution reports error; superseded requests do not', async () => {
+  const failure = fixture(() => null,testVideo);
+  await failure.player.launch('native');
+  assert.deepEqual(failure.goals,['play_intent','playback_error']);
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const cancelled = fixture(() => pending,testVideo);
+  const started = cancelled.player.launch('native');
+  cancelled.player.clearMedia();
+  release(testPlaylist());
+  await started;
+  assert.deepEqual(cancelled.goals,['play_intent']);
+});
+
+test('the idle player button and explicit retry each count one real attempt', async () => {
+  const f = fixture(() => null,testVideo);
+  f.player.showIdle();
+  assert.deepEqual(f.goals,[]);
+  f.$('screen').firstElementChild.children.find(x => x.tag === 'button').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.goals,['play_intent','playback_error']);
+  f.$('screen').firstElementChild.children.find(x => x.textContent === 'Повторить').onclick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(f.goals,['play_intent','playback_error','play_intent','playback_error']);
+});
+
+test('an aborted HTML5 media load is not counted as a playback error', async () => {
+  const f = fixture(testPlaylist,testVideo);
+  await f.player.launch('native');
+  f.fail('error',1);
+  assert.deepEqual(f.goals,['play_intent']);
 });

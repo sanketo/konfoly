@@ -26,7 +26,8 @@ function episodePath(item) { return series.path(item.season,item.episode); }
 
 const player = createPlayback({
   getEpisode: () => current, catalog, preferences, persist, openSources,
-  saveViewing, historyFor, onProgress() { refreshHome(); updateWatched(); }
+  saveViewing, historyFor, onProgress() { refreshHome(); updateWatched(); },
+  onGoal: goal => window.konfolyMetricaGoal?.(goal)
 });
 const {clearMedia, startPlayback, launch, configuredSource} = player;
 
@@ -66,7 +67,7 @@ function route() {
   const canonicalUrl = new URL(canonicalDocumentPath(location.pathname, series),canonical.href).href;
   if (canonical.href !== canonicalUrl) canonical.href = canonicalUrl;
   const publicView = next.item ? episodePath(next.item) : publicPath;
-  window.konfolyMetricaPage?.(page,location.pathname === publicPath ? publicView : null);
+  window.konfolyMetricaPage?.(page,location.pathname === publicPath ? publicView : null,true);
   for (const panel of document.querySelectorAll('.page')) {
     panel.hidden = panel.id !== page;
     if (switchedPage && !panel.hidden) panel.animate?.(
@@ -564,7 +565,7 @@ for (const field of ['voice','quality']) $(field).onchange = event => {
   if (field === 'voice') syncWatchVoice();
   persist();
   if (page === 'watch' && preferences.selected === 'native' && player.active) {
-    launch('native',player.position);
+    player.relaunch('native',player.position);
   }
 };
 $('alloha-form').onsubmit = event => {

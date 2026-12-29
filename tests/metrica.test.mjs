@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const scripts = html => Array.from(read(html).matchAll(/<script defer src="([^"?]+)(?:\?[^"]*)?"/g), m => m[1]);
 
-function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram = false} = {}) {
+function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram = false, savedLaunch = false} = {}) {
   const documentEvents = new EventTarget(), windowEvents = new EventTarget();
   const redirects = [], tags = [];
   const element = () => ({style:{}, dataset:{}, setAttribute(){}, replaceChildren(){}});
@@ -28,6 +28,7 @@ function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram =
       search:page.search,hash:page.hash,replace: target => redirects.push(target)},
     URLSearchParams,
     localStorage:{getItem: () => null, setItem(){}},
+    sessionStorage:{getItem: key => key === 'mentalist-tg-launch' && savedLaunch ? '1' : null},
     matchMedia: () => ({matches:false,addEventListener(){}}),
     addEventListener:windowEvents.addEventListener.bind(windowEvents),
     ...(telegram ? {Telegram:{WebApp:{initData:'test'}}} : {})
@@ -119,7 +120,62 @@ test('series pages keep explicit route hits and same-route deduplication', () =>
 test('all generated public pages load exactly one versioned Metrica entrypoint', () => {
   for (const url of read('sitemap.txt').trim().split('\n')) {
     const html = read(new URL(url).pathname.slice(1) + 'index.html');
-    assert.equal(html.match(/<script defer src="metrica\.js\?v=4"><\/script>/g)?.length,1,url);
+    assert.equal(html.match(/<script defer src="metrica\.js\?v=5"><\/script>/g)?.length,1,url);
     assert.equal(html.match(/metrica\.js\?v=/g)?.length,1,url);
   }
+});
+
+test('series goals are anonymous IDs, deduplicated and excluded for Mini Apps', () => {
+  const f = fixture('/grimm/');
+  f.run('metrica.js');
+  const goal = id => f.context.konfolyMetricaGoal(id);
+  goal('play_intent'); // No event before an initialized page.
+  f.context.konfolyMetricaPage('home','/grimm/',true);
+  f.context.konfolyMetricaPage('home','/grimm/',true);
+  f.context.konfolyMetricaPage('catalog','/grimm/episodes/',true);
+  goal('play_intent');
+  goal('playback_start');
+  goal('playback_error');
+  goal('https://example.test/private-token');
+  assert.deepEqual(f.calls().filter(args => args[1] === 'reachGoal'),[
+    [116308016,'reachGoal','series_open'],
+    [116308016,'reachGoal','play_intent'],
+    [116308016,'reachGoal','playback_start'],
+    [116308016,'reachGoal','playback_error']
+  ]);
+  f.context.location.search = '?miniapp=1';
+  goal('play_intent');
+  f.context.location.search = '';
+  goal('play_intent');
+  assert.equal(f.calls().filter(args => args[1] === 'reachGoal').length,4);
+
+  const tg = fixture('/grimm/?tgWebAppData=private-test');
+  tg.run('metrica.js');
+  tg.context.konfolyMetricaPage('watch','/grimm/season/1/?episode=1',true);
+  tg.context.konfolyMetricaGoal('play_intent');
+  assert.equal(tg.calls().length,0);
+  assert.equal(tg.tags.length,0);
+});
+
+test('Telegram launch exclusion survives removed URL markers and an unloaded SDK', () => {
+  for (const [path,options] of [
+    ['/grimm/#tgWebAppData=private-test',{}],
+    ['/grimm/?miniapp=1',{}],
+    ['/grimm/?tgWebAppStartParam=s1e1',{}],
+    ['/grimm/',{savedLaunch:true}]
+  ]) {
+    const f = fixture(path,options);
+    f.run('metrica.js');
+    f.context.location.search = '';
+    f.context.location.hash = '';
+    f.context.konfolyMetricaPage('home','/grimm/',true);
+    f.context.konfolyMetricaGoal('play_intent');
+    assert.equal(f.calls().length,0);
+    assert.equal(f.tags.length,0);
+  }
+  const landing = fixture('/',{savedLaunch:true});
+  landing.boot();
+  landing.ready();
+  assert.equal(landing.calls().length,0);
+  assert.equal(landing.tags.length,0);
 });
