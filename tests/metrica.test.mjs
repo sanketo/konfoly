@@ -53,11 +53,14 @@ test('the real homepage defers one clean initial hit on each hostname', () => {
     assert.equal(f.calls().length,0);
     f.ready();
     const [init,hit] = f.calls();
+    assert.equal(init?.[0],116308016);
+    assert.equal(hit?.[0],116308016);
     assert.equal(init?.[1],'init');
     assert.equal(init[2].defer,true);
     assert.deepEqual(hit.slice(1,3),['hit',origin + '/']);
     assert.equal(hit[3].params.screen,'home');
     assert.equal(f.tags.length,1);
+    assert.equal(f.tags[0].src,'https://mc.yandex.ru/metrika/tag.js?id=116308016');
     f.context.konfolyMetricaPage('home','/');
     f.show();
     f.ready();
@@ -99,6 +102,8 @@ test('series pages keep explicit route hits and same-route deduplication', () =>
   f.context.konfolyMetricaPage('home','/grimm/');
   f.context.konfolyMetricaPage('catalog','/grimm/season/1/');
   assert.deepEqual(f.calls().map(args => args[1]),['init','hit','hit']);
+  assert.ok(f.calls().every(args => args[0] === 116308016));
+  assert.equal(f.tags[0].src,'https://mc.yandex.ru/metrika/tag.js?id=116308016');
   assert.deepEqual(f.calls().slice(1).map(args => args[2]),[
     'https://konfoly.duckdns.org/grimm/','https://konfoly.duckdns.org/grimm/season/1/'
   ]);
@@ -109,4 +114,12 @@ test('series pages keep explicit route hits and same-route deduplication', () =>
   tg.context.konfolyMetricaPage('watch','/grimm/season/1/?episode=1');
   assert.equal(tg.calls().length,0);
   assert.equal(tg.tags.length,0);
+});
+
+test('all generated public pages load exactly one versioned Metrica entrypoint', () => {
+  for (const url of read('sitemap.txt').trim().split('\n')) {
+    const html = read(new URL(url).pathname.slice(1) + 'index.html');
+    assert.equal(html.match(/<script defer src="metrica\.js\?v=4"><\/script>/g)?.length,1,url);
+    assert.equal(html.match(/metrica\.js\?v=/g)?.length,1,url);
+  }
 });
