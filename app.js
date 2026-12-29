@@ -722,8 +722,25 @@ $('reset-design').onclick = () => {
 };
 window.addEventListener('pageshow', event => {
   if (event.persisted) {
+    // The global catalogue settings may have changed while this page was cached.
+    const appearance = readLocal('konfoly-appearance-v1');
+    const legacy = readLocal('mentalist-personal-v1');
+    const theme = appearance.theme ?? legacy.theme;
+    const spoilers = (appearance.spoilers ?? legacy.spoilers) === true;
+    const changed = preferences.spoilers !== spoilers;
+    preferences.theme = ['auto','light','dark'].includes(theme) ? theme : 'auto';
+    preferences.newYear = (appearance.newYear ?? legacy.newYear) === true;
+    preferences.spoilers = spoilers;
+    setSelectValue('theme',preferences.theme);
+    $('spoilers').checked = spoilers;
     Object.assign(design,readDesign(preferences.newYear));
     paintDesign();
+    if (changed) {
+      clearEpisodeDisclosure();
+      if (page === 'watch') renderWatch();
+      if (page === 'catalog') renderCatalog();
+      else $('episodes').replaceChildren();
+    }
   }
 });
 $('spoilers').checked = preferences.spoilers;
@@ -781,7 +798,23 @@ window.addEventListener('popstate',browserRoute);
 window.addEventListener('hashchange',browserRoute);
 paintDesign();
 renderSeriesRatings();
+const initialRoute = chooseRoute(location,platform.start,catalog,series);
+const savedResume = resumeRecordFor(series);
+const matchingResume = initialRoute.page === 'watch' && initialRoute.item && savedResume &&
+  key(initialRoute.item) === key(savedResume) ? savedResume : null;
+const explicitResume = consumeCatalogueResume(matchingResume);
+if (matchingResume) {
+  current = initialRoute.item;
+  player.setPosition(matchingResume.time);
+  // Ordinary links prepare the saved position but preserve the user's current
+  // source/voice. Only an explicit resume restores the previous playback setup.
+  if (explicitResume) {
+    preferences.selected = matchingResume.source;
+    if (viewer.validVoice(matchingResume.voice)) preferences.voice = matchingResume.voice;
+  }
+}
 route();
+if (explicitResume && page === 'watch' && preferences.selected !== 'file') startPlayback();
 
 // Animate only changes initiated after the initial render.
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');

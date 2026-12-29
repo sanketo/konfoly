@@ -103,7 +103,7 @@ test('homepage has a single website identity and catalogue markup matching visib
   assert.match(home,/<h1 class="page-title">Сериалы<\/h1><div class="covers">/);
   assert.match(home,/<small>2006–2013<\/small>\s+<small>8 сезонов · 96 серий<\/small>/);
   assert.match(home,/<a class="skip" href="\/#content">К содержанию<\/a>/);
-  assert.match(home,/<main id="content">/);
+  assert.match(home,/<main id="content" tabindex="-1">/);
 });
 
 test('each show uses its own TVSeries schema and legacy catalog pages describe the actual lists', () => {

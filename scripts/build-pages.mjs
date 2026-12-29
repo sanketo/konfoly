@@ -223,18 +223,30 @@ const landingSchema = {'@context':'https://schema.org','@graph':[
       '@type':'ListItem',position:index+1,name:show.name,url:origin+show.homePath
     }))}}
 ]};
+const catalogNav = template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0]
+  .replace(/<a href="\/" data-local-route="home">[\s\S]*?<\/a>/,
+    '<a href="/" data-landing-view="home" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Сериалы</a>')
+  .replace(/<a[^>]*data-local-route="catalog">[\s\S]*?<\/a>\n/, '')
+  .replace(/<a[^>]*data-local-route="watch">[\s\S]*?<\/a>\n/, '')
+  .replace('href="/#settings" data-local-route="settings"','href="/?view=settings" data-landing-view="settings"');
+// A resume is an action, not a third catalogue destination: keep it outside nav.
+const catalogResume = `<a id="landing-resume" class="nav-resume ym-hide-content" hidden>
+  <span class="nav-resume-icon" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="nav-resume-track"/><circle cx="18" cy="18" r="15" pathLength="100" class="nav-resume-progress"/><path class="nav-resume-play" d="M15 12.5 24 18 15 23.5Z"/></svg></span>
+  <span class="nav-resume-copy"><strong class="nav-resume-label">Продолжить воспроизведение</strong><strong class="nav-resume-short">Продолжить</strong><small class="nav-resume-context" id="resume-context"></small><small class="nav-resume-series" id="resume-series"></small><small class="nav-resume-compact" id="resume-compact"></small></span>
+</a>`;
+// Reuse the global settings cards; sources and sync belong to each series.
+const landingSettings = template.slice(template.indexOf('<section id="settings"'),template.indexOf('<footer>'))
+  .replace(/<section class="settings-card"><h2>Просмотр<\/h2>[\s\S]*?<\/section>/,
+    '<section class="settings-card"><h2>Просмотр</h2><p class="muted">Озвучка и источники настраиваются отдельно в выбранном сериале.</p></section>');
 const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data -->')), '/', landingMetadata,
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
-  + '<script defer src="snow.js?v=2"></script><script defer src="landing.js?v=4"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
+  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=6"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
-  + template.match(/<header[\s\S]*?<\/header>/)[0]
-  + template.match(/<nav class="navigation"[\s\S]*?<\/nav>/)[0]
-    .replace(/<a href="\/" data-local-route="home">[\s\S]*?<\/a>/,
-      '<a href="/" aria-current="page"><span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>Сериалы</a>')
-    .replaceAll('href="/#','href="/mentalist/home/#')
-  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content"><h1 class="page-title">Сериалы</h1>'
-  + '<div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button>\n'+landingFooter+'\n</main></body></html>\n';
+  + template.match(/<header[\s\S]*?<\/header>/)[0] + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
+  + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><h1 class="page-title">Сериалы</h1>'
+  + '<div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button></section>\n'
+  + landingSettings + landingFooter+'\n</main></body></html>\n';
 pages.set('/',landing);
 
 await Promise.all([...pages].map(async ([path, html]) => {

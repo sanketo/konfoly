@@ -6,27 +6,35 @@ import {runInNewContext} from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const scripts = html => Array.from(read(html).matchAll(/<script defer src="([^"?]+)(?:\?[^"]*)?"/g), m => m[1]);
 
-function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram = false, savedLaunch = false} = {}) {
+function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram = false, savedLaunch = false, missingScripts = []} = {}) {
   const documentEvents = new EventTarget(), windowEvents = new EventTarget();
   const redirects = [], tags = [];
-  const element = () => ({style:{getPropertyValue(){return ''},setProperty(){}}, dataset:{}, setAttribute(){}, replaceChildren(){}});
+  const nodes = new Map();
+  const element = () => ({style:{getPropertyValue(){return ''},setProperty(){}}, dataset:{}, attributes:{},
+    setAttribute(name,value){this.attributes[name]=value;}, removeAttribute(name){delete this.attributes[name];}, replaceChildren(){}});
+  const getElementById = id => {
+    if (!nodes.has(id)) nodes.set(id,element());
+    return nodes.get(id);
+  };
+  const landingViews = ['home','settings'].map(landingView=>({...element(),dataset:{landingView}}));
   const card = {...element(),dataset:{id:'mentalist',catalog:'/mentalist/?season=0'},
     querySelector(selector) {
       return selector === 'a' ? {pathname:'/mentalist/'} : element();
     }};
   const document = {
     documentElement:element(),
-    getElementById:element,
-    querySelectorAll: selector => selector === '.cover' ? [card] : [],
+    getElementById,
+    querySelectorAll: selector => selector === '.cover' ? [card] : selector === '[data-landing-view]' ? landingViews : [],
     createElement:element,
     head:{append: tag => tags.push(tag)},
     addEventListener: documentEvents.addEventListener.bind(documentEvents)
   };
   const page = new URL(path, origin);
   const context = {
-    document, location:{origin:page.origin,pathname:page.pathname,
+    document, location:{origin:page.origin,pathname:page.pathname,href:page.href,
       search:page.search,hash:page.hash,replace: target => redirects.push(target)},
-    URLSearchParams, setTimeout(){}, clearTimeout(){},
+    URL, URLSearchParams, setTimeout(){}, clearTimeout(){}, scrollTo(){},
+    history:{pushState(_state,_title,url){const next = new URL(url); Object.assign(context.location,{href:next.href,pathname:next.pathname,search:next.search,hash:next.hash});}},
     localStorage:{getItem: () => null, setItem(){}},
     sessionStorage:{getItem: key => key === 'mentalist-tg-launch' && savedLaunch ? '1' : null},
     matchMedia: () => ({matches:false,addEventListener(){}}),
@@ -38,12 +46,12 @@ function fixture(path = '/', {origin = 'https://konfoly.duckdns.org', telegram =
   const boot = () => {
     // Use the entry page's actual defer order, and stop all requests at head.append.
     // These scripts execute in the same context just as in a browser.
-    runInNewContext(scripts('index.html').map(read).join('\n'),context);
+    runInNewContext(scripts('index.html').filter(script=>!missingScripts.includes(script)).map(read).join('\n'),context);
   };
   const ready = () => documentEvents.dispatchEvent(new Event('DOMContentLoaded'));
   const show = () => windowEvents.dispatchEvent(new Event('pageshow'));
   const calls = () => Array.from(context.ym?.a || [],args => Array.from(args));
-  return {context,run,boot,ready,show,calls,redirects,tags};
+  return {context,run,boot,ready,show,calls,redirects,tags,getElementById,landingViews};
 }
 
 test('the real homepage defers one clean initial hit on each hostname', () => {
@@ -69,6 +77,25 @@ test('the real homepage defers one clean initial hit on each hostname', () => {
     assert.equal(f.tags.length,1);
     assert.equal(f.redirects.length,0);
   }
+});
+
+test('a missing optional resume script hides only the CTA; global navigation, settings and clean hits still work', () => {
+  const f = fixture('/?view=settings&example=private-test',{missingScripts:['video-progress.js']});
+  f.boot();f.ready();
+  assert.equal(f.getElementById('landing-resume').hidden,true);
+  assert.equal(f.getElementById('settings').hidden,false);
+  assert.equal(f.getElementById('landing-catalog').hidden,true);
+  assert.equal(f.landingViews[1].attributes['aria-current'],'page');
+  assert.equal(typeof f.getElementById('theme').onchange,'function');
+  assert.equal(typeof f.getElementById('spoilers').onchange,'function');
+  assert.deepEqual(f.calls().filter(args=>args[1]==='hit').map(args=>args[2]),['https://konfoly.duckdns.org/#settings']);
+  f.landingViews[0].onclick({button:0,preventDefault(){}});
+  assert.equal(f.getElementById('settings').hidden,true);
+  assert.equal(f.getElementById('landing-catalog').hidden,false);
+  assert.equal(f.getElementById('landing-resume').hidden,true);
+  assert.equal(f.landingViews[0].attributes['aria-current'],'page');
+  assert.deepEqual(f.calls().filter(args=>args[1]==='hit').map(args=>args[2]),['https://konfoly.duckdns.org/#settings','https://konfoly.duckdns.org/']);
+  assert.equal(f.tags.length,1);
 });
 
 test('the legacy homepage redirects without recording a spurious landing view', () => {

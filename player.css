@@ -98,7 +98,7 @@
 .cinema-player :is(.cinema-controls,.cinema-quality) :where(button,.cinema-menu summary){
  display:grid;place-items:center;
  width:44px;height:44px;min-height:44px;padding:8px;
- border-radius:12px;border:1px solid var(--control-edge);
+ border-radius:12px;border:1px solid transparent;
  background:var(--control-glass);color:white;
  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
  transition:background .15s,scale .22s var(--spring);
@@ -108,7 +108,7 @@
 .cinema-player :is(button,summary,input):focus-visible{outline:2px solid var(--control-focus);outline-offset:2px}
 .cinema-player :is(.cinema-controls,.cinema-quality) button:active{transform:none;border-radius:12px;scale:.94}
 .cinema-player :is(.cinema-controls,.cinema-quality) :is(.cinema-toggle,[aria-pressed=true]){
- background:color-mix(in srgb,var(--tint) 38%,#101114);color:white;border-color:var(--control-edge);
+ background:color-mix(in srgb,var(--tint) 38%,#101114);color:white;
 }
 .cinema-player :is(.cinema-controls,.cinema-quality) :is(.cinema-toggle,[aria-pressed=true]):is(:hover,:focus-visible){background:color-mix(in srgb,var(--tint) 46%,#101114)}
 .cinema-player :is(.cinema-controls,.cinema-quality) .cinema-quick {font-size:.78rem;font-weight:800}

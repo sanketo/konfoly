@@ -7,6 +7,45 @@ function readPlaybackMemory(storeKey=playbackStoreKey){
   return {last:last&&Number.isFinite(last.time)?last:null};
  }catch{return {last:null}}
 }
+// A catalogue resume points only to an actual, unfinished playback record. Browsing
+// a series or manually marking an episode is not proof of playback.
+function resumeRecordFor(show) {
+ const last=readPlaybackMemory(show.id+'-progress-v1').last;
+ if(!last||!Number.isInteger(last.season)||!Number.isInteger(last.episode)||last.season<1||last.episode<1||
+  last.episode>(show.counts[last.season-1]||0))return null;
+ let history;
+ try{history=JSON.parse(localStorage.getItem(show.id+'-history-v2'))?.[last.season+':'+last.episode]}catch{}
+ // A later manual completion or synchronized progress must supersede a stale pointer.
+ const record=history&&(history.updatedAt||0)>=(last.updatedAt||0)?history:last;
+ if(record.season!==last.season||record.episode!==last.episode||record.completed||
+  !Number.isFinite(record.updatedAt)||record.updatedAt<=0||
+  !Number.isFinite(record.time)||record.time<=0||!Number.isFinite(record.duration)||record.time>=record.duration||
+  !['native','custom','file'].includes(record.source))return null;
+ return {seriesId:show.id,season:record.season,episode:record.episode,time:record.time,
+  duration:record.duration,updatedAt:record.updatedAt,source:record.source,voice:record.voice};
+}
+function latestCatalogueResume(shows,isHidden=()=>false) {
+ let latest=null;
+ for(const show of shows){
+  if(isHidden(show.id))continue;
+  const record=resumeRecordFor(show);
+  if(record&&(!latest||record.updatedAt>latest.record.updatedAt))latest={show,record};
+ }
+ return latest;
+}
+const catalogueResumeIntentKey='konfoly-catalogue-resume-v1';
+function rememberCatalogueResume(record){
+ try{sessionStorage.setItem(catalogueResumeIntentKey,JSON.stringify({seriesId:record.seriesId,
+  season:record.season,episode:record.episode,updatedAt:record.updatedAt,clickedAt:Date.now()}))}catch{}
+}
+function consumeCatalogueResume(record){
+ try{
+  const raw=sessionStorage.getItem(catalogueResumeIntentKey);
+  sessionStorage.removeItem(catalogueResumeIntentKey);
+  const intent=JSON.parse(raw),age=Date.now()-intent?.clickedAt;
+  return !!record&&age>=0&&age<30000&&['seriesId','season','episode','updatedAt'].every(key=>intent[key]===record[key]);
+ }catch{return false}
+}
 function playbackTime(value){const n=Math.max(0,Math.floor(Number(value)||0));return (n>=3600?Math.floor(n/3600)+':':'')+String(Math.floor(n/60)%60).padStart(n>=3600?2:1,'0')+':'+String(n%60).padStart(2,'0')}
 function bindPlaybackMemory(video,context,onStatus=()=>{},options={}){
  let ready=false,lastSave=0,hasPlayed=!video.paused,completed=false;
