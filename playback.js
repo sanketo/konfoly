@@ -59,11 +59,12 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     sources.onclick = () => openSources();
     $('screen').firstElementChild?.append(sources);
   }
-  function mountVideo(url, label, resumeTime, source, metadata = '', recoveryAttempt = 0, combined = false) {
+  function mountVideo(url, label, resumeTime, source, metadata = '', recoveryAttempt = 0, combined = false, choices = {}) {
     const item = getEpisode();
     const video = make('video');
     let lastPosition = resumeTime;
     let hasMetadata = false;
+    let previousStream;
     let reconnectOnResume = false;
 
     function rememberPosition() {
@@ -92,12 +93,27 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     const ui = createCinemaPlayer(video,{
       title:'Сезон ' + item.season + ' · Серия ' + item.episode,
       rate:preferences.rate,volume:preferences.volume,play,
+      variants:choices.variants,url,
+      onQuality(option) {
+        if (media !== video || option.url === url || !hasMetadata) return;
+        const paused = video.paused;
+        previousStream = {url,label,metadata,paused};
+        resumeTime = lastPosition = video.currentTime;
+        video.defaultPlaybackRate = video.playbackRate;
+        hasMetadata = reconnectOnResume = false;
+        metadata = '';
+        label = choices.voiceLabel + ' · ' + option.title;
+        $('source-status').textContent = label;
+        $('quality-status').textContent = '';
+        video.src = url = option.url;
+        if (!paused) play();
+      },
       onRate(value){preferences.rate=value;persist()},
       onVolume(value){preferences.volume=value;persist()}
     });
     const stopMemory = bindPlaybackMemory(video,{season:item.season,episode:item.episode,source,combined,voice:source === 'native' ? preferences.voice : null},
       status => {$('source-status').textContent = label + ' · ' + status},{
-        storeKey:seriesId + '-progress-v1',resumeTime,onSave(entry){
+        storeKey:seriesId + '-progress-v1',get resumeTime(){return resumeTime},onSave(entry){
           saveViewing(entry);
           if (combined && entry.completed) {
             const other = catalog.byId.get(catalog.id(item.season,item.episode === 23 ? 24 : 23));
@@ -113,6 +129,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       $('quality-status').textContent = [size,metadata].filter(Boolean).join(' · ');
     }
     function loaded() {
+      previousStream = null;
       hasMetadata = true;
       rememberPosition();
       updateQuality();
@@ -128,6 +145,18 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
     video.addEventListener('timeupdate',updatePosition);
     const stopHealth = watchPlaybackHealth(video,(failure,code) => {
       if (media !== video) return;
+      if (previousStream && code !== 1) {
+        const failed = url;
+        const {paused} = previousStream;
+        ({url,label,metadata} = previousStream);
+        previousStream = null;
+        ui.rejectQuality(failed,url);
+        label += ' · выбранное качество недоступно';
+        $('source-status').textContent = label;
+        video.src = url;
+        if (!paused) play();
+        return;
+      }
       const canRecover = source !== 'file' &&
         (failure === 'stall' || code === 2 || hasMetadata || (source === 'native' && code === 4));
       if (canRecover && hasMetadata && video.paused && !video.ended) {
@@ -189,7 +218,7 @@ function createPlayback({getEpisode, catalog, preferences, persist, openSources,
       try {
         const result = await resolveNative({...current,seriesId,voice:preferences.voice,quality:preferences.quality},controller.signal);
         if (request !== controller) return;
-        mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined);
+        mountVideo(result.url,result.label,time,id,result.metadata,recoveryAttempt,result.combined,result);
         if (result.combined) $('episode-number').textContent = 'СЕЗОН 3 · ОБЪЕДИНЁННЫЙ ФИНАЛ 23–24';
       } catch (error) {
         if (request === controller) {

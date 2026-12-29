@@ -525,7 +525,7 @@ function openSources(form = null) {
   $('source-error').textContent = '';
   if (series.id !== 'mentalist') void loadVoices();
   else setSelectValue('voice',preferences.voice);
-  setSelectValue('quality',preferences.quality);
+
   const source = configuredSource();
   setSelectValue('source-kind',source?.kind || 'video');
   $('source-url').value = source?.url || '';
@@ -556,13 +556,11 @@ function openSources(form = null) {
 }
 $('open-sources').onclick = () => openSources();
 $('settings-sources').onclick = () => openSources();
-for (const field of ['voice','quality']) $(field).onchange = event => {
-  if (field === 'voice') {
-    if ($('voice-status')) $('voice-status').textContent = '';
-    $('watch-voice-status').textContent = '';
-  }
-  preferences[field] = event.target.value;
-  if (field === 'voice') syncWatchVoice();
+$('voice').onchange = event => {
+  if ($('voice-status')) $('voice-status').textContent = '';
+  $('watch-voice-status').textContent = '';
+  preferences.voice = event.target.value;
+  syncWatchVoice();
   persist();
   if (page === 'watch' && preferences.selected === 'native' && player.active) {
     player.relaunch('native',player.position);
@@ -620,8 +618,6 @@ setSelectValue('theme',preferences.theme);
 $('theme').onchange = event => {preferences.theme=event.target.value;persist();applyTheme()};
 $('theme-toggle').onclick = () => {
   setSelectValue('theme',document.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
-  if (!reduceMotion.matches) $('theme-toggle').animate(
-    [{rotate:'-180deg',opacity:.35},{rotate:'0deg',opacity:1}],{duration:280,easing:'ease-out'});
   $('theme').onchange({target:$('theme')});
 };
 function applyNewYear() { renderSnow(preferences.newYear); }

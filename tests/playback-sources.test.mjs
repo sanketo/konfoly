@@ -36,8 +36,11 @@ function fixture(getPlaylist, getVideo, episode={season:1, episode:1}) {
       calls.push(path);
       return {ok:true,json:async () => path.endsWith('playlist') ? getPlaylist() : getVideo()};
     },
-    createCinemaPlayer:()=>({destroy(){}}),
-    bindPlaybackMemory:()=>()=>{},
+    createCinemaPlayer:(video,options)=>{
+      video.choose = options.onQuality;
+      return {destroy(){},rejectQuality(url){video.failedQuality=url}};
+    },
+    bindPlaybackMemory:(video,context,status,memory)=>{video.memory=memory;return ()=>{}},
     bindVideoKeys:()=>()=>{},
     watchPlaybackHealth:(_, fn) => { fail=fn; return ()=>{}; }
   });
@@ -221,4 +224,34 @@ test('an aborted HTML5 media load is not counted as a playback error', async () 
   await f.player.launch('native');
   f.fail('error',1);
   assert.deepEqual(f.goals,['play_intent']);
+});
+test('quality menu keeps only distinct safe streams from the selected voice', async () => {
+  const f = grimmProvider({items:[{season:4,episode:11,voiceStudio:'A',vkId:'one'}]},{
+    one:{sources:{mpegFullHdUrl:'https://test.okcdn.ru/full',mpegHighUrl:'https://test.okcdn.ru/hd',
+      mpegLowUrl:'https://test.okcdn.ru/hd',mpegMediumUrl:'https://test.okcdn.ru.invalid/x'}}
+  });
+  const result = await f.resolve();
+  assert.deepEqual(Array.from(result.variants,v=>v.field),['mpegFullHdUrl','mpegHighUrl']);
+});
+
+test('quality changes keep the media element and restore the old stream after failure', async () => {
+  const high = 'https://test.okcdn.ru/1080.mp4';
+  const low = 'https://test.okcdn.ru/720.mp4';
+  const f = fixture(() => ({items:[{season:1,episode:1,voiceStudio:'TVShows',vkId:'A'}]}),
+    () => ({sources:{mpegFullHdUrl:high,mpegHighUrl:low}}));
+  await f.player.launch('native');
+  const video = f.$('screen').querySelector('video');
+  Object.assign(video,{paused:true,currentTime:91.25,playbackRate:1.75,volume:0.4,muted:true,
+    play(){assert.fail('paused playback must stay paused')}});
+  video.emit('loadedmetadata');
+  video.choose({url:low,title:'HD'});
+  assert.equal(video.src,low);
+  assert.equal(video.memory.resumeTime,91.25);
+  assert.equal(video.defaultPlaybackRate,1.75);
+  f.fail('error',4);
+  assert.equal(video.src,high);
+  assert.equal(video.failedQuality,low);
+  assert.equal(video.volume,0.4);
+  assert.equal(video.muted,true);
+  assert.equal(f.$('screen').querySelector('video'),video);
 });

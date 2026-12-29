@@ -78,12 +78,10 @@ async function resolveNative(options, signal) {
   if (!choices.length) throw Error('Для этой серии нет выбранной озвучки. Выбери другую в настройках источника.');
   const fields = quality === 'fullhd' ? ['mpegFullHdUrl','mpegHighUrl','mpegMediumUrl']
     : ['mpegHighUrl','mpegMediumUrl','mpegFullHdUrl'];
-  if (dynamicVoices) {
-    const higher = ['mpeg4kUrl','mpegQhdUrl','mpeg2kUrl'];
-    if (quality === 'fullhd') fields.unshift(...higher);
-    else fields.push(...higher);
-    fields.push('mpegLowUrl','mpegLowestUrl','mpegTinyUrl');
-  }
+  const higher = ['mpeg4kUrl','mpegQhdUrl','mpeg2kUrl'];
+  if (dynamicVoices && quality === 'fullhd') fields.unshift(...higher);
+  else fields.push(...higher);
+  fields.push('mpegLowUrl','mpegLowestUrl','mpegTinyUrl');
   let best, lastError;
   for (const [index,item] of choices.entries()) {
     let media;
@@ -97,7 +95,7 @@ async function resolveNative(options, signal) {
     const stream = nativeStream(media?.sources,fields,season,episode);
     if (!stream) continue;
     const rank = fields.indexOf(stream.field);
-    if (!best || rank < best.rank) best = {stream,item,rank};
+    if (!best || rank < best.rank) best = {stream,item,rank,sources:media.sources};
     if (!dynamicVoices || rank === 0 || (seriesId !== "grimm" && stream.field === "mpegFullHdUrl")) break;
   }
   if (best) {
@@ -107,7 +105,13 @@ async function resolveNative(options, signal) {
     const qualityLabel = dynamicVoices ? ' · ' + (resolution[stream.field] || 'SD')
       : stream.field === 'mpegMediumUrl' ? ' · выбрано SD'
         : quality === 'fullhd' && stream.field === 'mpegHighUrl' ? ' · Full HD отсутствует, выбран HD' : '';
-    return {url:stream.url,combined,label:(voiceName(item) || (dynamicVoices ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
+    const variants = [];
+    const levels = {...resolution,mpegMediumUrl:'SD',mpegLowUrl:'Низкое',mpegLowestUrl:'Минимальное',mpegTinyUrl:'Экономия'};
+    for (const [field,title] of Object.entries(levels)) {
+      const option = nativeStream(best.sources,[field],season,episode);
+      if (option && !variants.some(v => v.url === option.url)) variants.push({...option,title});
+    }
+    return {url:stream.url,combined,variants,voiceLabel:voiceName(item) || 'Наш плеер',label:(voiceName(item) || (dynamicVoices ? 'Озвучка не указана' : 'Наш плеер')) + qualityLabel,
       metadata:measured ? 'H.264 · видео 1,86 Мбит/с · AAC 262 кбит/с' : ''};
   }
   if (lastError) throw lastError;

@@ -18,7 +18,7 @@ function bindVideoKeys(video, target=document, onBoost=()=>{}, play=()=>video.pl
    return;
   }
   if(e.code!=='Space')return;
-  if(e.target?.closest?.('input,textarea,select,.cinema-speed,[contenteditable="true"],dialog'))return;
+  if(e.target?.closest?.('input,textarea,select,.cinema-speed,.cinema-quality,[contenteditable="true"],dialog'))return;
   if(e.target?.closest?.('button,a')&&!e.target.closest('.cinema-player'))return;
   block(e);if(pressed||e.repeat)return;
   pressed=true;previousRate=video.playbackRate;

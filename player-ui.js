@@ -41,7 +41,7 @@ function createCinemaPlayer(video,options={}){
       <input type="range" min="0" max="1" step="0.05" class="cinema-volume-range" aria-label="Громкость">
      </div>
      <button type="button" class="cinema-quick" aria-label="Переключить скорость 2×" aria-pressed="false" title="Переключить 2×">2×</button>
-     <details class="cinema-speed">
+     <details class="cinema-speed cinema-menu">
       <summary title="Скорость воспроизведения"><span></span>${icon('chevron')}</summary>
       <div class="cinema-speed-options" role="group" aria-label="Скорость воспроизведения">${speedOptions}</div>
      </details>
@@ -59,11 +59,91 @@ function createCinemaPlayer(video,options={}){
  const play=options.play||(()=>video.play().catch(()=>{}));
  const pointerBoost=bindPointerBoost(video,video,setBoost,play);
  function on(el,event,handler){el.addEventListener(event,handler);listeners.push(()=>el.removeEventListener(event,handler))}
- function show(){shell.classList.remove('idle');clearTimeout(hideTimer);if(!video.paused)hideTimer=setTimeout(()=>{if(!speed.open&&!q('.cinema-controls').contains(document.activeElement))shell.classList.add('idle')},2500)}
+ let rejectQuality;
+ function bindMenu(menu,trigger,list,choose){
+  function reveal(button){
+   const top=button.offsetTop-4;
+   const bottom=button.offsetTop+button.offsetHeight+4;
+   if(top<list.scrollTop)list.scrollTop=top;
+   else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight;
+  }
+  function close(){
+   menu.open=false;
+   trigger.focus({preventScroll:true});
+  }
+  on(list,'click',event=>{
+   const button=event.target.closest('button');
+   if(!button)return;
+   close();
+   choose(button);
+  });
+  on(menu,'toggle',()=>{
+   const selected=list.querySelector('[aria-pressed=true]');
+   if(menu.open&&selected)reveal(selected);
+   show();
+  });
+  for(const type of ['focusin','pointerdown'])on(document,type,event=>{
+   if(menu.open&&!menu.contains(event.target))menu.open=false;
+  });
+  on(menu,'keydown',event=>{
+   if(event.key==='Escape'&&menu.open){event.preventDefault();close();return}
+   if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+   event.preventDefault();
+   const buttons=[...list.querySelectorAll('button:not([hidden])')];
+   const index=buttons.indexOf(document.activeElement);
+   const next=index<0?buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'):index+(event.key==='ArrowDown'?1:-1);
+   menu.open=true;
+   const button=buttons[(next+buttons.length)%buttons.length];
+   button.focus({preventScroll:true});
+   reveal(button);
+  });
+ }
+ if(options.variants?.length>1){
+  const menu=document.createElement('details');
+  menu.className='cinema-quality cinema-menu';
+  menu.innerHTML='<summary><span></span>'+icon('chevron')+'</summary><div class="cinema-speed-options" role="group" aria-label="Качество видео"></div>';
+  const trigger=menu.querySelector('summary'),list=menu.lastElementChild;
+  const buttons=options.variants.map(variant=>{
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=variant.title;
+   list.append(button);
+   return button;
+  });
+  let active=options.variants.findIndex(v=>v.url===options.url);
+  const badge=q('.cinema-resolution');
+  menu.hidden=true;
+  q('.cinema-top').append(menu);
+  function paint(){
+   const label=buttons[active].textContent;
+   trigger.firstElementChild.textContent=label;
+   trigger.setAttribute('aria-label','Качество видео: '+label);
+   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)));
+   menu.hidden=buttons.filter(b=>!b.hidden).length<2;
+   badge.hidden=!menu.hidden;
+  }
+  on(video,'loadedmetadata',()=>{
+   if(video.videoHeight)buttons[active].textContent=video.videoHeight+'p';
+   paint();
+  });
+  bindMenu(menu,trigger,list,button=>{
+   const index=buttons.indexOf(button);
+   if(active===index||video.readyState===0)return;
+   active=index;
+   paint();
+   options.onQuality(options.variants[index]);
+  });
+  rejectQuality=(failed,current)=>{
+   buttons[active].hidden=true;
+   active=options.variants.findIndex(v=>v.url===current);
+   paint();
+  };
+ }
+ function show(){shell.classList.remove('idle');clearTimeout(hideTimer);if(!video.paused)hideTimer=setTimeout(()=>{if(!q('.cinema-menu[open]')&&!q('.cinema-top').contains(document.activeElement)&&!q('.cinema-controls').contains(document.activeElement))shell.classList.add('idle')},2500)}
  function focusStage(){shell.focus({preventScroll:true});show()}
  function setBoost(active){
   shell.classList.toggle('boosting',active);
-  if(active){seekPreview.hidden=true;speed.open=false}
+  if(active){seekPreview.hidden=true;for(const m of overlay.querySelectorAll('.cinema-menu'))m.open=false}
   show();
  }
  function previewSeek(event){
@@ -101,12 +181,6 @@ function createCinemaPlayer(video,options={}){
   updateRate();
   options.onRate?.(rate);
  }
- function revealRate(button){
-  const top=button.offsetTop-4;
-  const bottom=button.offsetTop+button.offsetHeight+4;
-  if(top<speedList.scrollTop)speedList.scrollTop=top;
-  else if(bottom>speedList.scrollTop+speedList.clientHeight)speedList.scrollTop=bottom-speedList.clientHeight;
- }
  on(q('.cinema-toggle'),'click',toggle);on(q('.cinema-center'),'click',toggle);on(video,'click',()=>{if(pointerBoost.consumeClick())return;if(shell.classList.contains('idle')){focusStage();return}toggle()});
  on(video,'dblclick',()=>q('.cinema-full').click());
  on(q('.cinema-back'),'click',()=>{video.currentTime=Math.max(0,video.currentTime-10);focusStage()});
@@ -115,36 +189,7 @@ function createCinemaPlayer(video,options={}){
  on(seek,'change',()=>{seeking=false;updateTime();focusStage()});
  on(seek,'pointerenter',previewSeek);on(seek,'pointermove',previewSeek);
  on(seek,'pointerleave',()=>{seekPreview.hidden=true});
- for(const button of speedButtons)on(button,'click',()=>{
-  setRate(Number(button.dataset.rate));
-  speed.open=false;
-  speedTrigger.focus({preventScroll:true});
- });
- on(speed,'toggle',()=>{
-  if(speed.open){
-   const selected=speedList.querySelector('[aria-pressed="true"]');
-   if(selected)revealRate(selected);
-  }
-  show();
- });
- on(document,'focusin',event=>{if(speed.open&&!speed.contains(event.target))speed.open=false});
- on(document,'pointerdown',event=>{if(speed.open&&!speed.contains(event.target))speed.open=false});
- on(speed,'keydown',event=>{
-  if(event.key==='Escape'&&speed.open){
-   event.preventDefault();
-   speed.open=false;
-   speedTrigger.focus({preventScroll:true});
-  }
-  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
-   event.preventDefault();
-   const index=speedButtons.indexOf(document.activeElement);
-   const next=index<0?playbackRates.indexOf(video.playbackRate):index+(event.key==='ArrowDown'?1:-1);
-   speed.open=true;
-   const button=speedButtons[(next+speedButtons.length)%speedButtons.length];
-   button.focus({preventScroll:true});
-   revealRate(button);
-  }
- });
+ bindMenu(speed,speedTrigger,speedList,button=>setRate(Number(button.dataset.rate)));
  on(quick,'click',()=>{setRate(video.playbackRate===2?normalRate:2);focusStage()});
  on(q('.cinema-mute'),'click',()=>{video.muted=!video.muted;focusStage()});
  on(q('.cinema-volume-range'),'input',e=>{video.volume=Number(e.target.value);video.muted=false;options.onVolume?.(video.volume)});
@@ -170,5 +215,5 @@ function createCinemaPlayer(video,options={}){
  video.playbackRate=video.defaultPlaybackRate;
  updateRate();
  video.volume=options.volume??1;updateVolume();updateState();updateTime();
- return {setBoost,destroy(){stopAmbient();pointerBoost.destroy();clearTimeout(hideTimer);listeners.forEach(remove=>remove())}};
+ return {setBoost,rejectQuality,destroy(){stopAmbient();pointerBoost.destroy();clearTimeout(hideTimer);listeners.forEach(remove=>remove())}};
 }
