@@ -241,6 +241,7 @@ const landingSettings = template.slice(template.indexOf('<section id="settings"'
 const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data -->')), '/', landingMetadata,
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
+  .replace(/^<link rel="stylesheet" href="player\.css\?v=\d+">\n/m, '')
   + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=6"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0] + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
@@ -259,4 +260,17 @@ await writeFile(resolve(root, 'sitemap.txt'), urls.join('\n') + '\n');
 const sitemap = urls.map(url => `  <url><loc>${url}</loc></url>`).join('\n');
 await writeFile(resolve(root, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap}\n</urlset>\n`);
+// Machine-readable index of public catalogue pages; keep in sync with allShows.
+const llms = [
+  '# Konfoly',
+  '',
+  '> Русскоязычный каталог сериалов с сезонами, названиями серий, оценками и личным прогрессом просмотра.',
+  '',
+  '## Каталог',
+  '',
+  '- [Главная страница](' + origin + '/): список сериалов.',
+  ...shows.map(show => '- [' + show.name + '](' + origin + show.homePath + ')'),
+  ''
+].join('\n');
+await writeFile(resolve(root, 'llms.txt'), llms);
 console.log(`Создано ${pages.size} страниц со ссылками на ${total} эпизода.`);

@@ -1,0 +1,27 @@
+# Konfoly
+
+> Русскоязычный каталог сериалов с сезонами, названиями серий, оценками и личным прогрессом просмотра.
+
+## Каталог
+
+- [Главная страница](https://konfoly.duckdns.org/): список сериалов.
+- [Декстер](https://konfoly.duckdns.org/dexter/)
+- [Декстер: Новая кровь](https://konfoly.duckdns.org/new-blood/)
+- [Декстер: Воскрешение](https://konfoly.duckdns.org/resurrection/)
+- [Декстер: Первородный грех](https://konfoly.duckdns.org/original-sin/)
+- [Гримм](https://konfoly.duckdns.org/grimm/)
+- [Тед Лассо](https://konfoly.duckdns.org/ted-lasso/)
+- [Чёрная птица](https://konfoly.duckdns.org/black-bird/)
+- [Остаться в живых](https://konfoly.duckdns.org/lost/)
+- [Менталист](https://konfoly.duckdns.org/mentalist/home/)
+- [Подлый Пит](https://konfoly.duckdns.org/sneaky-pete/)
+- [Белый воротничок](https://konfoly.duckdns.org/white-collar/)
+- [Прослушка](https://konfoly.duckdns.org/the-wire/)
+- [Медленные лошади](https://konfoly.duckdns.org/slow-horses/)
+- [Молокососы](https://konfoly.duckdns.org/skins/)
+- [Токийский гуль](https://konfoly.duckdns.org/tokyo-ghoul/)
+- [Твин Пикс](https://konfoly.duckdns.org/twin-peaks/)
+- [Касл](https://konfoly.duckdns.org/castle/)
+- [Блудный сын](https://konfoly.duckdns.org/prodigal-son/)
+- [В поле зрения](https://konfoly.duckdns.org/person-of-interest/)
+- [Хеллсинг](https://konfoly.duckdns.org/hellsing/)

@@ -10,7 +10,7 @@ const isIndex = path => path === 'index.html' || /\/index\.html$/.test(path);
 function legalPath(path) {
   if (path === '.nojekyll') return true;
   if (!/^[A-Za-z0-9._/-]+$/.test(path) || path.split('/').some(part => !part || part.startsWith('.')) || blocked.test(path)) return false;
-  return required.includes(path) ||
+  return required.includes(path) || path === 'llms.txt' ||
     /^[a-z0-9-]+\.(?:js|css)$/.test(path) ||
     /^data\/[a-z0-9-]+\.js$/.test(path) ||
     /^assets\/[A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp|svg|ico)$/.test(path) ||

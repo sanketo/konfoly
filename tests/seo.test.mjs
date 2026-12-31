@@ -184,3 +184,21 @@ test('detail heroes reuse verified responsive artwork, retain the original, and 
   }
   assert.equal(optimized,16);assert.equal(light,4);
 });
+
+test('home avoids player stylesheet while all show routes preserve stylesheet cascade', () => {
+  assert.doesNotMatch(read('style.css'),/@import[^;]*player\.css/);
+  for (const url of urls) {
+    const styles = [...doc(url).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m=>m[1]);
+    assert.deepEqual(styles,url === origin+'/' ? ['style.css?v=81'] : ['player.css?v=27','style.css?v=81'],url);
+  }
+  assert.doesNotMatch(doc(origin+'/'),/class="[^"]*\b(?:cinema-[\w-]+|sr-only)\b/);
+});
+
+test('llms.txt is a public catalogue index matching the current homepage', () => {
+  const llms=read('llms.txt');
+  assert.match(llms,/^# Konfoly\n/);
+  const links=[...llms.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].map(m=>m[2]);
+  assert.deepEqual(links,[origin+'/',...Array.from(shows,show=>origin+show.homePath)]);
+  assert.ok(links.every(url=>urls.includes(url)));
+  assert.match(read('scripts/public-files.txt'),/^llms\.txt$/m);
+});

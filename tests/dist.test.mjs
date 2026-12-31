@@ -35,7 +35,7 @@ test('the allowlist builds the exact public artifact, with all 36 sitemap docume
       assert.match(html,/app\.js\?v=\d+/);
     }
   }
-  for (const path of ['404.html','legacy-episode.js','CNAME','.nojekyll','robots.txt','sitemap.xml','sitemap.txt','favicon.ico',
+  for (const path of ['404.html','legacy-episode.js','CNAME','.nojekyll','robots.txt','sitemap.xml','sitemap.txt','llms.txt','favicon.ico',
     'assets/konfoly-logo.svg','assets/konfoly-icon.svg','mentalist/home/index.html']) {
     assert.ok(publicFiles.has(path),path);
   }
