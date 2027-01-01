@@ -242,7 +242,7 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
   .replace(/^<link rel="stylesheet" href="player\.css\?v=\d+">\n/m, '')
-  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=6"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
+  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=7"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0] + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><h1 class="page-title">Сериалы</h1>'

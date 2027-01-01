@@ -616,13 +616,20 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
   display:flex;align-items:stretch;gap:12px;position:sticky;top:calc(var(--safe-top) + 8px);z-index:8;
   width:calc(min(100%,1280px) - 2 * var(--space));margin:0 auto 12px;
  }
- .landing .landing-navigation .navigation{position:static;inset:auto;flex:1 1 0;min-width:0;width:auto;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- .landing .navigation:has(a[aria-current])::before{content:none}
- .landing .navigation a[data-landing-view][aria-current]{background:var(--tonal)}
+ .landing .landing-navigation .navigation{--nav-slot:calc((100% - 2 * var(--nav-edge) - var(--nav-gap)) / 2);position:relative;inset:auto;flex:1 1 0;min-width:0;width:auto;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+
  .landing .landing-navigation .nav-resume{flex:0 0 330px;max-width:42%;min-height:58px}
 }
 @media(max-width:899px){
  .landing .landing-navigation{display:contents}
+ .landing .navigation{isolation:isolate}
+ .landing .navigation::before{
+  content:"";position:absolute;z-index:-1;top:6px;bottom:calc(6px + var(--safe-bottom));left:4px;
+  width:calc(50% - 4px);border-radius:var(--r-medium);background:var(--tonal);
+  transform:translateX(calc(var(--nav-index,0) * 100%));transition:transform .4s cubic-bezier(.22,.9,.35,1)
+ }
+ .landing .navigation a[aria-current] span{animation:none;background:transparent;color:inherit}
+ .landing .navigation a[aria-current]{color:var(--on-tonal)}
  .landing .landing-navigation .nav-resume{
   position:fixed;z-index:8;bottom:calc(77px + var(--safe-bottom));
   inset-inline:calc(max(env(safe-area-inset-left),var(--tg-left,0px)) + 12px) calc(max(env(safe-area-inset-right),var(--tg-right,0px)) + 12px);
@@ -636,3 +643,6 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 @media(max-width:350px){.landing .nav-resume-label{display:none}.landing .nav-resume-short{display:block}}
 @media(prefers-reduced-motion:reduce){.landing .landing-navigation .nav-resume,.nav-resume-progress{animation:none}}
+
+.landing .navigation:has([data-landing-view="settings"][aria-current]){--nav-index:1}
+.landing[data-effects=false] .navigation::before{transition:none}

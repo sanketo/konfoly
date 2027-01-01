@@ -108,14 +108,70 @@ function refreshShelf() {
   restore.hidden = !covers.some(card => card.hidden);
   refreshResume();
 }
-function saveShelf() {
-  try { localStorage.setItem(shelfKey,JSON.stringify(shelf)); } catch {}
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const motionAllowed = () => design.effects && !reducedMotion.matches && typeof covers[0]?.animate === 'function';
+const moving = new Map();
+const easing = 'cubic-bezier(.22,1,.36,1)';
+
+function animateCover(card,frames,options) {
+  moving.get(card)?.cancel();
+  const animation = card.animate(frames,{easing,...options});
+  moving.set(card,animation);
+  animation.onfinish = () => {
+    if (moving.get(card) === animation) moving.delete(card);
+  };
+}
+
+function revealCovers(cards) {
+  if (!motionAllowed()) return;
+  const visible = cards.filter(card => !card.hidden && card.getBoundingClientRect().top < innerHeight)
+    .sort((a,b) => Number(a.style.order) - Number(b.style.order));
+  visible.forEach((card,index) => animateCover(card,[
+    {opacity:0,translate:'0 16px',scale:.975},
+    {opacity:1,translate:'0 0',scale:1}
+  ],{duration:360,delay:Math.min(index,10)*32,fill:'backwards'}));
+}
+
+// Measure before and after the grid reflows. Individual translate leaves hover transforms intact.
+function rearrangeShelf(changed) {
+  if (!motionAllowed() || cataloguePanel.hidden) return refreshShelf();
+  const before = new Map(covers.filter(card => !card.hidden).map(card => [card,card.getBoundingClientRect()]));
+  for (const animation of moving.values()) animation.cancel();
+  moving.clear();
   refreshShelf();
+  const after = new Map(covers.filter(card => !card.hidden).map(card => [card,card.getBoundingClientRect()]));
+  for (const [card,old] of before) {
+    const next = after.get(card);
+    if (!next) {
+      // The real card is already hidden and its controls are no longer focusable.
+      const copy = card.cloneNode(true);
+      copy.hidden = false;
+      copy.inert = true;
+      copy.removeAttribute('data-id');
+      copy.setAttribute('aria-hidden','true');
+      Object.assign(copy.style,{position:'fixed',left:old.left+'px',top:old.top+'px',
+        width:old.width+'px',height:old.height+'px',pointerEvents:'none',zIndex:3});
+      document.body.append(copy);
+      const exit = copy.animate([{opacity:1,scale:1},{opacity:0,scale:.82}],{duration:190,easing:'ease-in'});
+      exit.onfinish = exit.oncancel = () => copy.remove();
+      continue;
+    }
+    const dx = old.left-next.left, dy = old.top-next.top;
+    if (Math.abs(dx)+Math.abs(dy)<1) continue;
+    const zIndex = card === changed ? 4 : 1;
+    animateCover(card,[{translate:dx+'px '+dy+'px',zIndex},{translate:'0 0',zIndex}],
+      {duration:380,delay:changed?.hidden ? 95 : 0,fill:'backwards'});
+  }
+  revealCovers([...after.keys()].filter(card => !before.has(card)));
+}
+function saveShelf(changed) {
+  try { localStorage.setItem(shelfKey,JSON.stringify(shelf)); } catch {}
+  rearrangeShelf(changed);
 }
 for (const card of covers) {
   const state = () => shelf[card.dataset.id] ??= {};
-  card.querySelector('.star').onclick = () => { const item = state(); item.favorite = !item.favorite; saveShelf(); };
-  card.querySelector('.hide-cover').onclick = () => { state().hidden = true; saveShelf(); };
+  card.querySelector('.star').onclick = () => { const item = state(); item.favorite = !item.favorite; saveShelf(card); };
+  card.querySelector('.hide-cover').onclick = () => { state().hidden = true; saveShelf(card); };
 }
 restore.onclick = () => {
   for (const state of Object.values(shelf)) state.hidden = false;
@@ -135,11 +191,12 @@ function routeLanding(animate = false, report = true) {
   }
   if (animate && next !== view) {
     const panel = next === 'settings' ? settingsPanel : cataloguePanel;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) panel.animate?.(
+    if (motionAllowed() && next === 'settings') panel.animate?.(
       [{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
       {duration:290,easing:'cubic-bezier(.22,1,.36,1)'});
     window.scrollTo(0,0);
   }
+  if (next === 'home' && view !== next) revealCovers(covers);
   view = next;
   if (report && !legacyRedirect) window.konfolyMetricaPage?.(view,view === 'home' ? '/' : '/#settings');
 }
