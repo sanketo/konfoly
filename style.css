@@ -471,6 +471,16 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 :root[data-series=prodigal-son]{--art-width:82.15%;--art-left:-2.46%;--art-top:-0.78%}
 :root[data-series=person-of-interest]{--art-width:101.15%;--art-left:-1.14%;--art-top:-4.35%}
 :root[data-series=hellsing]{--art-width:101.02%;--art-left:-1.14%;--art-top:-4.20%}
+@media(min-width:1280px){
+ :root:not([data-series=mentalist]) .hero{min-height:564px;padding-block:18px}
+}
+/* Increase the entire crop box so the transparent margins scale with the logo. */
+@media(min-width:900px){
+ :root:is([data-series=new-blood],[data-series=castle],[data-series=original-sin]){--wordmark-limit:720px}
+ :root:is([data-series=dexter],[data-series=slow-horses],[data-series=lost],[data-series=the-wire]){--wordmark-limit:660px}
+ .hero .show-wordmark{width:min(100%,var(--wordmark-limit,540px))}
+ :root:not([data-series=mentalist]) .hero .synopsis{max-width:65ch}
+}
 .voice-bar{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:10px 0 14px}
 .voice-bar .select-field{display:flex;align-items:center;gap:12px;max-width:100%}
 .voice-bar .select-control{position:relative;min-width:min(200px,55vw)}
