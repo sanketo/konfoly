@@ -705,8 +705,8 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .shelf-sort details[open] summary svg,.shelf-sort details[open] summary::before{color:inherit}
 
 .brand:has(.back-to-shows){gap:18px;border-radius:8px}
-.back-to-shows{display:flex;align-items:center;gap:8px;flex:none;color:var(--muted);font-size:.92rem;font-weight:600;white-space:nowrap;transition:color .2s}
-.back-to-shows::after{content:"";height:22px;width:1px;margin-left:10px;background:currentColor;opacity:.24}
+.back-to-shows{order:1;display:flex;align-items:center;gap:8px;flex:none;color:var(--muted);font-size:.92rem;font-weight:600;white-space:nowrap;transition:color .2s}
+.back-to-shows::before{content:"";height:22px;width:1px;margin-right:10px;background:currentColor;opacity:.24}
 .brand:is(:hover,:focus-visible) .back-to-shows{color:var(--text)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .back-to-shows svg{transition:transform .28s var(--spring)}
@@ -715,7 +715,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(max-width:540px){
  .brand:has(.back-to-shows){gap:12px}
  .back-to-shows span{display:none}
- .back-to-shows::after{height:18px;margin-left:4px}
+ .back-to-shows::before{height:18px;margin-right:4px}
  .brand .back-to-shows + img{min-width:0}
 }
 
