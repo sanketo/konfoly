@@ -22,8 +22,8 @@ test('generated pages keep two global tabs and four contextual series tabs',()=>
     assert.doesNotMatch(brand[0],/data-local-route/);
     assert.match(brand[0],/aria-label="Сериалы — каталог Konfoly"/);
     assert.match(brand[0],/^<a [^>]+><img\b[^>]*alt="Konfoly">/);
-    if (path === '/') assert.doesNotMatch(brand[0],/back-to-shows/);
-    else assert.match(brand[0],/alt="Konfoly"><span class="back-to-shows".*<svg.*К сериалам/);
+    if (path === '/') assert.doesNotMatch(html,/class="back-to-shows"/);
+    else assert.match(html,/alt="Konfoly"><\/a><a href="\/" class="back-to-shows" aria-label="К сериалам".*<svg/);
     const [first,...rest] = tabs(html);
     if (path === '/') {
       assert.equal(rest.length,1,url);

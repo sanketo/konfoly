@@ -250,7 +250,7 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   .replace(/^<link rel="stylesheet" href="player\.css\?v=\d+">\n/m, '')
   + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=13"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
-  + template.match(/<header[\s\S]*?<\/header>/)[0].replace(/<span class="back-to-shows".*?<\/span><\/span>/,'') + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
+  + template.match(/<header[\s\S]*?<\/header>/)[0].replace(/<a href="\/" class="back-to-shows".*?<\/a>/,'') + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><div class="shelf-heading"><h1 class="page-title">Сериалы</h1>'
   + `<div class="select-field shelf-sort"><label for="sort-mode">Сортировка</label>
     <select id="sort-mode">
