@@ -504,6 +504,8 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(max-width:600px){.covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cover strong,.cover small{margin-inline:10px}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .cover{transition:transform .28s var(--spring),box-shadow .3s}
+ .cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#fff2,transparent 68%);transform:translateX(-110%);transition:transform .65s}
+ .cover:hover::after{transform:translateX(110%)}
  .landing .cover:hover{
   transform:translateY(-6px);
   box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 28%,transparent)
