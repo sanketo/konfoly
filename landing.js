@@ -39,6 +39,7 @@ function paintLandingSettings() {
   document.getElementById('effects').checked = design.effects;
   document.getElementById('spoilers').checked = saved.spoilers === true;
   applyDesign(design);
+  scheduleTint();
   applyLandingTheme();
 }
 function saveDesign() {
@@ -71,7 +72,7 @@ applyLandingTheme();
 const covers = [...document.querySelectorAll('.cover')];
 for (const card of covers) {
   card.onpointerenter = event => {
-    if (event.pointerType !== 'touch' && design.effects) {
+    if (!touchLayout.matches && event.pointerType !== 'touch' && design.effects) {
       document.documentElement.style.setProperty('--hover-accent',card.style.getPropertyValue('--accent'));
     }
   };
@@ -114,8 +115,54 @@ function refreshShelf() {
   }
   restore.hidden = !covers.some(card => card.hidden);
   refreshResume();
+  scheduleTint();
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const touchLayout = matchMedia('(hover: none), (pointer: coarse)');
+let tintFrame = 0;
+function scheduleTint() {
+  const root = document.documentElement;
+  if (!touchLayout.matches || reducedMotion.matches || !design.effects || cataloguePanel.hidden) {
+    if (tintFrame) cancelAnimationFrame(tintFrame);
+    tintFrame = 0;
+    if (root.dataset.centered) {
+      delete root.dataset.centered;
+      root.style.removeProperty('--hover-accent');
+    }
+    return;
+  }
+  if (tintFrame) return;
+  tintFrame = requestAnimationFrame(() => {
+    tintFrame = 0;
+    const viewport = window.visualViewport;
+    const x = viewport ? viewport.offsetLeft + viewport.width / 2 : innerWidth / 2;
+    const y = viewport ? viewport.offsetTop + viewport.height / 2 : innerHeight / 2;
+    let nearest, distance = Infinity;
+    for (const card of covers) {
+      if (card.hidden) continue;
+      const rect = card.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= innerHeight) continue;
+      // Round subpixel differences so equal columns keep a stable winner.
+      const d = Math.round(Math.hypot(rect.left + rect.width / 2 - x,rect.top + rect.height / 2 - y));
+      if (d < distance) {
+        nearest = card;
+        distance = d;
+      }
+    }
+    if (!nearest) {
+      delete root.dataset.centered;
+      root.style.removeProperty('--hover-accent');
+    } else if (root.dataset.centered !== nearest.dataset.id) {
+      root.dataset.centered = nearest.dataset.id;
+      root.style.setProperty('--hover-accent',nearest.style.getPropertyValue('--accent'));
+    }
+  });
+}
+window.addEventListener('scroll',scheduleTint,{passive:true});
+window.addEventListener('resize',scheduleTint);
+window.visualViewport?.addEventListener('resize',scheduleTint);
+touchLayout.addEventListener('change',scheduleTint);
+reducedMotion.addEventListener('change',scheduleTint);
 const motionAllowed = () => !reducedMotion.matches && typeof covers[0]?.animate === 'function';
 const moving = new Map();
 const easing = 'cubic-bezier(.22,1,.36,1)';
@@ -126,6 +173,7 @@ function animateCover(card,frames,options) {
   moving.set(card,animation);
   animation.onfinish = () => {
     if (moving.get(card) === animation) moving.delete(card);
+    if (!moving.size) scheduleTint();
   };
 }
 
@@ -205,6 +253,7 @@ function routeLanding(animate = false, report = true) {
   }
   if (next === 'home' && view !== next) revealCovers(covers);
   view = next;
+  scheduleTint();
   if (report && !legacyRedirect) window.konfolyMetricaPage?.(view,view === 'home' ? '/' : '/#settings');
 }
 for (const link of landingViews) link.onclick = event => {
