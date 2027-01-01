@@ -78,6 +78,8 @@ for (const card of covers) {
   };
 }
 const restore = document.getElementById('restore');
+const hiddenShows = document.getElementById('hidden-shows');
+const hiddenList = document.getElementById('hidden-list');
 const resumeLink = document.getElementById('landing-resume');
 const shelfKey = 'konfoly-shelf-v1';
 let shelf = storedObject(shelfKey);
@@ -148,7 +150,13 @@ function refreshShelf() {
     card.hidden = !!state?.hidden;
     card.querySelector('.star').setAttribute('aria-pressed',String(!!state?.favorite));
   }
-  restore.hidden = !covers.some(card => card.hidden);
+  const hidden = covers.filter(card => card.hidden);
+  restore.hidden = hidden.length === 0;
+  restore.textContent = 'Скрытые сериалы · ' + hidden.length;
+  if (hiddenShows.open) {
+    if (restore.hidden) hiddenShows.close();
+    else renderHiddenShows(hidden);
+  }
   refreshResume();
   scheduleTint();
 }
@@ -263,7 +271,35 @@ for (const card of covers) {
   card.querySelector('.star').onclick = () => { const item = state(); item.favorite = !item.favorite; saveShelf(card); };
   card.querySelector('.hide-cover').onclick = () => { state().hidden = true; saveShelf(card); };
 }
+function renderHiddenShows(hidden) {
+  hiddenList.replaceChildren();
+  for (const card of hidden) {
+    const {id,title} = card.dataset;
+    const row = document.createElement('li');
+    const poster = card.querySelector('img').cloneNode();
+    poster.alt = '';
+    const name = document.createElement('strong');
+    name.textContent = title;
+    const button = document.createElement('button');
+    button.className = 'tonal';
+    button.textContent = 'Вернуть';
+    button.setAttribute('aria-label','Вернуть · ' + title);
+    button.onclick = () => {
+      const index = hidden.indexOf(card);
+      shelf[id].hidden = false;
+      saveShelf();
+      const next = hiddenList.children[index] || hiddenList.lastElementChild;
+      if (hiddenShows.open) next.querySelector('button').focus();
+    };
+    row.append(poster,name,button);
+    hiddenList.append(row);
+  }
+}
 restore.onclick = () => {
+  renderHiddenShows(covers.filter(card => card.hidden));
+  hiddenShows.showModal();
+};
+document.getElementById('restore-all').onclick = () => {
   for (const state of Object.values(shelf)) state.hidden = false;
   saveShelf();
 };

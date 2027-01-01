@@ -244,3 +244,22 @@ test('catalogue displays only the personal series score and refreshes it on retu
   assert.equal(badge.hidden,true);
   assert.equal(badge.textContent,'');
 });
+
+test('restoring hidden shows preserves favorites and the existing shelf format',()=>{
+  const f = fixture();
+  const doc = f.context.document;
+  const card = doc.querySelectorAll('.cover')[0];
+  const saved = {mentalist:{favorite:true,hidden:true}};
+  f.context.localStorage.getItem = key => key === 'konfoly-shelf-v1' ? JSON.stringify(saved) : null;
+  let updated;
+  f.context.localStorage.setItem = (key,value) => {
+    if (key === 'konfoly-shelf-v1') updated = JSON.parse(value);
+  };
+  f.boot();
+  assert.equal(card.hidden,true);
+  assert.equal(f.getElementById('restore').textContent,'Скрытые сериалы · 1');
+  f.getElementById('restore-all').onclick();
+  assert.deepEqual(updated.mentalist,{favorite:true,hidden:false});
+  assert.equal(card.hidden,false);
+  assert.equal(f.getElementById('restore').hidden,true);
+});

@@ -75,10 +75,12 @@ test('season decoration stays ambient and never adds glyphs to page headings',()
   assert.match(css,/\.snow-field\{position:fixed;inset:0;/);
 });
 
-test('mobile-only sticky header uses blur with fallback',()=>{
-  assert.match(css,/@media\(max-width:899px\)\{\s*\.top\{position:sticky;top:var\(--safe-top\);z-index:9;background:var\(--surface\)\}/);
-  assert.match(css,/@media\(max-width:899px\)\{\s*\.top\{background:color-mix\(in srgb,var\(--surface\) 79%,transparent\);-webkit-backdrop-filter:blur\(16px\);backdrop-filter:blur\(16px\)\}/);
-  assert.match(css,/@media\(prefers-reduced-transparency:reduce\)\{[\s\S]*?\.top\{background:var\(--surface\);-webkit-backdrop-filter:none;backdrop-filter:none\}/);
+test('mobile header shares the page background and compact tabs keep touch targets',()=>{
+  assert.match(css,/\.top\{background:transparent\}/);
+  assert.doesNotMatch(css,/\.top\{[^}]*position:sticky/);
+  assert.match(css,/\.navigation a\{min-height:44px/);
+  assert.match(css,/\.landing \.navigation a\{display:flex/);
+  assert.match(css,/bottom:calc\(58px \+ var\(--safe-bottom\)\)/);
 });
 
 test('spoiler details remain collapsed unless explicitly enabled, empty descriptions remain hidden',()=>{

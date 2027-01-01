@@ -248,7 +248,7 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
   .replace(/^<link rel="stylesheet" href="player\.css\?v=\d+">\n/m, '')
-  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=13"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
+  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=14"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0].replace(/<a href="\/" class="back-to-shows".*?<\/a>/,'') + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><div class="shelf-heading"><h1 class="page-title">Сериалы</h1>'
@@ -262,7 +262,13 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
       <option value="year">По году выхода</option>
       <option value="title">По названию</option>
     </select></div></div>`
-  + '<div class="covers">\n'+cards+'</div><button hidden class="tonal" id="restore">Вернуть скрытые сериалы</button></section>\n'
+  + '<div class="covers">\n'+cards+'</div>'
+  + `<button hidden class="tonal" id="restore" aria-haspopup="dialog" aria-controls="hidden-shows">Скрытые сериалы</button>
+    <dialog class="sheet" id="hidden-shows" aria-labelledby="hidden-title">
+      <form method="dialog"><h2 id="hidden-title">Скрытые сериалы</h2><button aria-label="Закрыть" class="icon-button">×</button></form>
+      <ul id="hidden-list"></ul>
+      <button class="tonal" id="restore-all">Вернуть все</button>
+    </dialog></section>` + '\n'
   + landingSettings + landingFooter+'\n</main></body></html>\n';
 pages.set('/',landing);
 
