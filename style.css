@@ -40,7 +40,7 @@ button:disabled{opacity:.45;cursor:default}
 .muted{color:var(--muted);font-size:.875rem}
 .eyebrow{color:var(--muted);font-size:.73rem;font-weight:750;letter-spacing:.11em}
 .icon-button{width:48px;height:48px;padding:0;font-size:1.45rem}
-#theme-toggle{display:grid;place-items:center;flex:none;transform:none;border-radius:50%;transition:none}
+#theme-toggle{background:transparent;color:var(--text);display:grid;place-items:center;flex:none;transform:none;border-radius:50%;transition:none}
 .theme-icon{display:block;transform-box:view-box;transform-origin:50% 50%;pointer-events:none}
 [data-theme=light] .theme-icon{transform:rotate(180deg)}
 @media(prefers-reduced-motion:no-preference){
