@@ -505,13 +505,14 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .cover{transition:transform .28s var(--spring),box-shadow .3s}
  .landing[data-card-glow=true][data-effects=true] .cover:hover{
-  transform:translateY(-6px);outline:1px solid color-mix(in srgb,var(--accent) 72%,white);outline-offset:-1px;
+  transform:translateY(-6px);
   box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 28%,transparent)
  }
  /* Keep the tint below the seasonal particles at z-index -1. */
+ .landing{--tint-motion:background-color .88s cubic-bezier(.25,.55,.3,1) 85ms}
  .landing body::before{
   content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background-color:transparent;transition:background-color .48s ease;
+  background-color:transparent;transition:var(--tint-motion);
   mask-image:radial-gradient(ellipse 85% 85% at 50% 0%,black,transparent)
  }
  .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) body::before{
@@ -607,7 +608,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  text-decoration:none;font-size:.88rem;font-weight:650;cursor:pointer;
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--resume-ink) 8%,transparent);
  animation:catalogue-resume-arrive .42s cubic-bezier(.22,1,.36,1) both;
- transition:transform .23s var(--spring),border-radius .23s var(--spring),filter .2s ease,background-color .45s,color .3s;
+ transition:transform .23s var(--spring),border-radius .23s var(--spring),filter .2s ease,var(--tint-motion,background-color .45s),color .3s;
 }
 .landing .landing-navigation .nav-resume:active{transform:scale(.97);border-radius:var(--r-small)}
 .landing .landing-navigation .nav-resume:focus-visible{outline-offset:3px}
@@ -659,3 +660,16 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 
 .landing .navigation:has([data-landing-view="settings"][aria-current]){--nav-index:1}
 .landing[data-effects=false] .navigation::before{transition:none}
+
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .landing .landing-navigation .navigation{transition:var(--tint-motion)}
+ .landing[data-effects=true] .landing-navigation .navigation::before{
+  transition:transform .4s cubic-bezier(.22,.9,.35,1),var(--tint-motion)
+ }
+ .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation{
+  background-color:color-mix(in srgb,var(--hover-accent,var(--container)) 16%,color-mix(in srgb,var(--container) 72%,transparent))
+ }
+ .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation::before{
+  background-color:color-mix(in srgb,var(--hover-accent,var(--tonal)) 34%,var(--container))
+ }
+}

@@ -189,7 +189,7 @@ test('home avoids player stylesheet while all show routes preserve stylesheet ca
   assert.doesNotMatch(read('style.css'),/@import[^;]*player\.css/);
   for (const url of urls) {
     const styles = [...doc(url).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m=>m[1]);
-    assert.deepEqual(styles,url === origin+'/' ? ['style.css?v=83'] : ['player.css?v=27','style.css?v=83'],url);
+    assert.deepEqual(styles,url === origin+'/' ? ['style.css?v=84'] : ['player.css?v=27','style.css?v=84'],url);
   }
   assert.doesNotMatch(doc(origin+'/'),/class="[^"]*\b(?:cinema-[\w-]+|sr-only)\b/);
 });
