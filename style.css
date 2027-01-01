@@ -504,7 +504,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(max-width:600px){.covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cover strong,.cover small{margin-inline:10px}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .cover{transition:transform .28s var(--spring),box-shadow .3s}
- .landing[data-effects=true] .cover:hover{
+ .landing .cover:hover{
   transform:translateY(-6px);
   box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 28%,transparent)
  }
@@ -515,10 +515,10 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
   background-color:transparent;transition:var(--tint-motion);
   mask-image:radial-gradient(ellipse 85% 85% at 50% 0%,black,transparent)
  }
- .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) body::before{
+ .landing[data-effects=true]:has(.covers .cover:hover) body::before{
   background-color:color-mix(in srgb,var(--hover-accent,transparent) 24%,transparent)
  }
- .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .nav-resume{
+ .landing[data-effects=true]:has(.covers .cover:hover) .landing-navigation .nav-resume{
   background-color:color-mix(in srgb,var(--hover-accent,var(--primary)) 54%,white);color:#171419
  }
 }
@@ -659,17 +659,16 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(prefers-reduced-motion:reduce){.landing .landing-navigation .nav-resume,.nav-resume-progress{animation:none}}
 
 .landing .navigation:has([data-landing-view="settings"][aria-current]){--nav-index:1}
-.landing[data-effects=false] .navigation::before{transition:none}
 
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .landing .landing-navigation .navigation{transition:var(--tint-motion)}
- .landing[data-effects=true] .landing-navigation .navigation::before{
+ .landing .landing-navigation .navigation::before{
   transition:transform .4s cubic-bezier(.22,.9,.35,1),var(--tint-motion)
  }
- .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation{
+ .landing[data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation{
   background-color:color-mix(in srgb,var(--hover-accent,var(--container)) 16%,color-mix(in srgb,var(--container) 72%,transparent))
  }
- .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation::before{
+ .landing[data-effects=true]:has(.covers .cover:hover) .landing-navigation .navigation::before{
   background-color:color-mix(in srgb,var(--hover-accent,var(--tonal)) 34%,var(--container))
  }
 }

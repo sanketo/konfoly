@@ -15,7 +15,7 @@ let volatileAppearance = {};
 function appearance() {
   const saved = {...storedObject('konfoly-appearance-v1'),...volatileAppearance};
   const legacy = storedObject('mentalist-personal-v1');
-  return {cardGlow:saved.cardGlow !== false,theme:saved.theme ?? legacy.theme,newYear:saved.newYear ?? legacy.newYear,spoilers:saved.spoilers ?? legacy.spoilers};
+  return {theme:saved.theme ?? legacy.theme,newYear:saved.newYear ?? legacy.newYear,spoilers:saved.spoilers ?? legacy.spoilers};
 }
 function saveAppearance(values) {
   try {
@@ -38,7 +38,6 @@ function paintLandingSettings() {
   for (const id of ['accent','seasonal','playerStyle']) field(id,design[id]);
   document.getElementById('effects').checked = design.effects;
   document.getElementById('spoilers').checked = saved.spoilers === true;
-  paintCardGlow(saved.cardGlow);
   applyDesign(design);
   applyLandingTheme();
 }
@@ -63,28 +62,17 @@ for (const id of Object.keys(appearanceDefaults)) {
 }
 document.getElementById('reset-design').onclick = () => {
   design = {...appearanceDefaults};
-  saveAppearance({theme:'auto',newYear:false,cardGlow:true});
+  saveAppearance({theme:'auto',newYear:false});
   saveDesign();
 };
 systemTheme.addEventListener('change',applyLandingTheme);
 applyLandingTheme();
 
 const covers = [...document.querySelectorAll('.cover')];
-const glowSwitch = document.getElementById('cardGlow');
-const root = document.documentElement;
-function paintCardGlow(enabled) {
-  glowSwitch.checked = enabled;
-  root.dataset.cardGlow = String(enabled);
-}
-glowSwitch.onchange = () => {
-  saveAppearance({cardGlow:glowSwitch.checked});
-  paintCardGlow(glowSwitch.checked);
-};
-paintCardGlow(appearance().cardGlow);
 for (const card of covers) {
   card.onpointerenter = event => {
-    if (event.pointerType !== 'touch' && glowSwitch.checked) {
-      root.style.setProperty('--hover-accent',card.style.getPropertyValue('--accent'));
+    if (event.pointerType !== 'touch' && design.effects) {
+      document.documentElement.style.setProperty('--hover-accent',card.style.getPropertyValue('--accent'));
     }
   };
 }
@@ -128,7 +116,7 @@ function refreshShelf() {
   refreshResume();
 }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const motionAllowed = () => design.effects && !reducedMotion.matches && typeof covers[0]?.animate === 'function';
+const motionAllowed = () => !reducedMotion.matches && typeof covers[0]?.animate === 'function';
 const moving = new Map();
 const easing = 'cubic-bezier(.22,1,.36,1)';
 
