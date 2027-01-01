@@ -118,8 +118,9 @@ sortField.onchange = () => {
   try { localStorage.setItem(sortKey,sortField.value); } catch {}
   rearrangeShelf();
 };
-function sortValue({id,title,year,imdb}) {
+function sortValue({id,title,year,imdb,available}) {
   switch (sortField.value) {
+    case 'available': return Number(available === 'true');
     case 'recent': return Math.max(Number(storedObject(id+'-progress-v1').last?.updatedAt) || 0,
       Number(storedObject(id+'-opened-v1').time) || 0);
     case 'personal': return Number(storedObject(id+'-ratings-v1').series) || 0;
@@ -133,7 +134,8 @@ function refreshShelf() {
   const ordered = covers.map(card => ({
     card, favorite:!!shelf[card.dataset.id]?.favorite, value:sortValue(card.dataset)
   }));
-  ordered.sort((a,b) => Number(b.favorite)-Number(a.favorite) ||
+  ordered.sort((a,b) => (sortField.value === 'available' ? b.value-a.value : 0) ||
+    Number(b.favorite)-Number(a.favorite) ||
     (sortField.value === 'title' ? a.value.localeCompare(b.value,'ru') : b.value-a.value));
   ordered.forEach(({card},index) => { card.style.order = String(index); });
   for (const card of covers) {

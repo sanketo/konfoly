@@ -206,3 +206,23 @@ test('Telegram launch exclusion survives removed URL markers and an unloaded SDK
   assert.equal(landing.calls().length,0);
   assert.equal(landing.tags.length,0);
 });
+
+test('availability ranks connected shows before missing sources while keeping favorites within groups',() => {
+  const f = fixture();
+  const doc = f.context.document;
+  const query = doc.querySelectorAll;
+  const cards = ['ted-lasso','grimm','mentalist','skins'].map(id => ({
+    ...query('.cover')[0],style:{},dataset:{id,available:String(['grimm','mentalist'].includes(id))}
+  }));
+  doc.querySelectorAll = selector => selector === '.cover' ? cards : query(selector);
+  f.context.localStorage.getItem = key => key === 'konfoly-shelf-v1'
+    ? JSON.stringify({'ted-lasso':{favorite:true},mentalist:{favorite:true}}) : null;
+  f.boot();
+  const sort = f.getElementById('sort-mode');
+  sort.value = 'available';
+  sort.onchange();
+  assert.deepEqual(cards.map(card=>card.style.order),['2','1','0','3']);
+  sort.value = 'default';
+  sort.onchange();
+  assert.deepEqual(cards.map(card=>card.style.order),['0','2','1','3']);
+});

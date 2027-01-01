@@ -26,7 +26,7 @@
 {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://konfoly.duckdns.org/#website","name":"Konfoly","url":"https://konfoly.duckdns.org/","inLanguage":"ru"},{"@type":"CollectionPage","url":"https://konfoly.duckdns.org/","name":"Konfoly — каталог сериалов","description":"Konfoly — каталог сериалов с сезонами, названиями серий, оценками и личным прогрессом просмотра.","inLanguage":"ru","isPartOf":{"@id":"https://konfoly.duckdns.org/#website"},"mainEntity":{"@type":"ItemList","numberOfItems":20,"itemListElement":[{"@type":"ListItem","position":1,"name":"Декстер","url":"https://konfoly.duckdns.org/dexter/"},{"@type":"ListItem","position":2,"name":"Декстер: Новая кровь","url":"https://konfoly.duckdns.org/new-blood/"},{"@type":"ListItem","position":3,"name":"Декстер: Воскрешение","url":"https://konfoly.duckdns.org/resurrection/"},{"@type":"ListItem","position":4,"name":"Декстер: Первородный грех","url":"https://konfoly.duckdns.org/original-sin/"},{"@type":"ListItem","position":5,"name":"Гримм","url":"https://konfoly.duckdns.org/grimm/"},{"@type":"ListItem","position":6,"name":"Тед Лассо","url":"https://konfoly.duckdns.org/ted-lasso/"},{"@type":"ListItem","position":7,"name":"Чёрная птица","url":"https://konfoly.duckdns.org/black-bird/"},{"@type":"ListItem","position":8,"name":"Остаться в живых","url":"https://konfoly.duckdns.org/lost/"},{"@type":"ListItem","position":9,"name":"Менталист","url":"https://konfoly.duckdns.org/mentalist/home/"},{"@type":"ListItem","position":10,"name":"Подлый Пит","url":"https://konfoly.duckdns.org/sneaky-pete/"},{"@type":"ListItem","position":11,"name":"Белый воротничок","url":"https://konfoly.duckdns.org/white-collar/"},{"@type":"ListItem","position":12,"name":"Прослушка","url":"https://konfoly.duckdns.org/the-wire/"},{"@type":"ListItem","position":13,"name":"Медленные лошади","url":"https://konfoly.duckdns.org/slow-horses/"},{"@type":"ListItem","position":14,"name":"Молокососы","url":"https://konfoly.duckdns.org/skins/"},{"@type":"ListItem","position":15,"name":"Токийский гуль","url":"https://konfoly.duckdns.org/tokyo-ghoul/"},{"@type":"ListItem","position":16,"name":"Твин Пикс","url":"https://konfoly.duckdns.org/twin-peaks/"},{"@type":"ListItem","position":17,"name":"Касл","url":"https://konfoly.duckdns.org/castle/"},{"@type":"ListItem","position":18,"name":"Блудный сын","url":"https://konfoly.duckdns.org/prodigal-son/"},{"@type":"ListItem","position":19,"name":"В поле зрения","url":"https://konfoly.duckdns.org/person-of-interest/"},{"@type":"ListItem","position":20,"name":"Хеллсинг","url":"https://konfoly.duckdns.org/hellsing/"}]}}]}
 </script>
 <link rel="stylesheet" href="style.css?v=91">
-<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=11"></script><script defer src="metrica.js?v=5"></script></head><body>
+<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=12"></script><script defer src="metrica.js?v=5"></script></head><body>
 <a class="skip" href="/#content">К содержанию</a>
 <header class="top"><a href="/" class="brand" aria-label="Сериалы — каталог Konfoly"><img src="assets/konfoly-logo.svg?v=2" width="1580" height="211" alt="Konfoly"></a>
 
@@ -44,13 +44,14 @@
 </a></div><div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><div class="shelf-heading"><h1 class="page-title">Сериалы</h1><div class="select-field shelf-sort"><label for="sort-mode">Сортировка</label>
     <select id="sort-mode">
       <option value="default">По умолчанию</option>
+      <option value="available">Доступные на Konfoly</option>
       <option value="recent">Недавно просмотренные</option>
       <option value="imdb">По рейтингу IMDb</option>
       <option value="personal">По моей оценке</option>
       <option value="year">По году выхода</option>
       <option value="title">По названию</option>
     </select></div></div><div class="covers">
-<article class="cover" data-id="dexter" data-catalog="/dexter/?season=0" data-title="Декстер" data-year="2006" data-imdb="8.6" style="--accent:#e93641">
+<article class="cover" data-id="dexter" data-catalog="/dexter/?season=0" data-available="true" data-title="Декстер" data-year="2006" data-imdb="8.6" style="--accent:#e93641">
   <a href="/dexter/"><img src="assets/covers/dexter-320.webp" srcset="assets/covers/dexter-320.webp 320w, assets/covers/dexter-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="eager" fetchpriority="high" width="400" height="600">
   <strong>Декстер</strong>
   <small>2006–2013</small>
@@ -60,7 +61,7 @@
     <button class="hide-cover" aria-label="Скрыть · Декстер"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="new-blood" data-catalog="/new-blood/?season=0" data-title="Декстер: Новая кровь" data-year="2021" data-imdb="8.0" style="--accent:#53aed2">
+<article class="cover" data-id="new-blood" data-catalog="/new-blood/?season=0" data-available="true" data-title="Декстер: Новая кровь" data-year="2021" data-imdb="8.0" style="--accent:#53aed2">
   <a href="/new-blood/"><img src="assets/covers/new-blood-320.webp" srcset="assets/covers/new-blood-320.webp 320w, assets/covers/new-blood-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Декстер: Новая кровь</strong>
   <small>2021–2022</small>
@@ -70,7 +71,7 @@
     <button class="hide-cover" aria-label="Скрыть · Декстер: Новая кровь"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="resurrection" data-catalog="/resurrection/?season=0" data-title="Декстер: Воскрешение" data-year="2025" data-imdb="9.0" style="--accent:#ce2838">
+<article class="cover" data-id="resurrection" data-catalog="/resurrection/?season=0" data-available="true" data-title="Декстер: Воскрешение" data-year="2025" data-imdb="9.0" style="--accent:#ce2838">
   <a href="/resurrection/"><img src="assets/covers/resurrection-320.webp" srcset="assets/covers/resurrection-320.webp 320w, assets/covers/resurrection-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Декстер: Воскрешение</strong>
   <small>2025</small>
@@ -80,7 +81,7 @@
     <button class="hide-cover" aria-label="Скрыть · Декстер: Воскрешение"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="original-sin" data-catalog="/original-sin/?season=0" data-title="Декстер: Первородный грех" data-year="2024" data-imdb="8.1" style="--accent:#ee6c31">
+<article class="cover" data-id="original-sin" data-catalog="/original-sin/?season=0" data-available="true" data-title="Декстер: Первородный грех" data-year="2024" data-imdb="8.1" style="--accent:#ee6c31">
   <a href="/original-sin/"><img src="assets/covers/original-sin-320.webp" srcset="assets/covers/original-sin-320.webp 320w, assets/covers/original-sin-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Декстер: Первородный грех</strong>
   <small>2024–2025</small>
@@ -90,7 +91,7 @@
     <button class="hide-cover" aria-label="Скрыть · Декстер: Первородный грех"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="grimm" data-catalog="/grimm/episodes/" data-title="Гримм" data-year="2011" data-imdb="7.9" style="--accent:#4dbabe">
+<article class="cover" data-id="grimm" data-catalog="/grimm/episodes/" data-available="true" data-title="Гримм" data-year="2011" data-imdb="7.9" style="--accent:#4dbabe">
   <a href="/grimm/"><img src="assets/covers/grimm-320.webp" srcset="assets/covers/grimm-320.webp 320w, assets/covers/grimm-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Гримм</strong>
   <small>2011–2017</small>
@@ -100,7 +101,7 @@
     <button class="hide-cover" aria-label="Скрыть · Гримм"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="ted-lasso" data-catalog="/ted-lasso/?season=0" data-title="Тед Лассо" data-year="2020" data-imdb="8.7" style="--accent:#348bea">
+<article class="cover" data-id="ted-lasso" data-catalog="/ted-lasso/?season=0" data-available="false" data-title="Тед Лассо" data-year="2020" data-imdb="8.7" style="--accent:#348bea">
   <a href="/ted-lasso/"><img src="assets/covers/ted-lasso-320.webp" srcset="assets/covers/ted-lasso-320.webp 320w, assets/covers/ted-lasso-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Тед Лассо</strong>
   <small>2020</small>
@@ -110,7 +111,7 @@
     <button class="hide-cover" aria-label="Скрыть · Тед Лассо"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="black-bird" data-catalog="/black-bird/?season=0" data-title="Чёрная птица" data-year="2022" data-imdb="8.1" style="--accent:#76899d">
+<article class="cover" data-id="black-bird" data-catalog="/black-bird/?season=0" data-available="true" data-title="Чёрная птица" data-year="2022" data-imdb="8.1" style="--accent:#76899d">
   <a href="/black-bird/"><img src="assets/covers/black-bird-320.webp" srcset="assets/covers/black-bird-320.webp 320w, assets/covers/black-bird-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Чёрная птица</strong>
   <small>2022</small>
@@ -120,7 +121,7 @@
     <button class="hide-cover" aria-label="Скрыть · Чёрная птица"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="lost" data-catalog="/lost/?season=0" data-title="Остаться в живых" data-year="2004" data-imdb="8.3" style="--accent:#279b89">
+<article class="cover" data-id="lost" data-catalog="/lost/?season=0" data-available="true" data-title="Остаться в живых" data-year="2004" data-imdb="8.3" style="--accent:#279b89">
   <a href="/lost/"><img src="assets/covers/lost-320.webp" srcset="assets/covers/lost-320.webp 320w, assets/covers/lost-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Остаться в живых</strong>
   <small>2004–2010</small>
@@ -130,7 +131,7 @@
     <button class="hide-cover" aria-label="Скрыть · Остаться в живых"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="mentalist" data-catalog="/mentalist/" data-title="Менталист" data-year="2008" data-imdb="8.2" style="--accent:#d0454c">
+<article class="cover" data-id="mentalist" data-catalog="/mentalist/" data-available="true" data-title="Менталист" data-year="2008" data-imdb="8.2" style="--accent:#d0454c">
   <a href="/mentalist/home/"><img src="assets/covers/mentalist-320.webp" srcset="assets/covers/mentalist-320.webp 320w, assets/covers/mentalist-620.webp 620w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Менталист</strong>
   <small>2008–2015</small>
@@ -140,7 +141,7 @@
     <button class="hide-cover" aria-label="Скрыть · Менталист"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="sneaky-pete" data-catalog="/sneaky-pete/?season=0" data-title="Подлый Пит" data-year="2015" data-imdb="8.0" style="--accent:#cf8d3c">
+<article class="cover" data-id="sneaky-pete" data-catalog="/sneaky-pete/?season=0" data-available="true" data-title="Подлый Пит" data-year="2015" data-imdb="8.0" style="--accent:#cf8d3c">
   <a href="/sneaky-pete/"><img src="assets/covers/sneaky-pete-320.webp" srcset="assets/covers/sneaky-pete-320.webp 320w, assets/covers/sneaky-pete-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Подлый Пит</strong>
   <small>2015–2019</small>
@@ -150,7 +151,7 @@
     <button class="hide-cover" aria-label="Скрыть · Подлый Пит"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="white-collar" data-catalog="/white-collar/?season=0" data-title="Белый воротничок" data-year="2009" data-imdb="8.2" style="--accent:#418eca">
+<article class="cover" data-id="white-collar" data-catalog="/white-collar/?season=0" data-available="true" data-title="Белый воротничок" data-year="2009" data-imdb="8.2" style="--accent:#418eca">
   <a href="/white-collar/"><img src="assets/covers/white-collar-320.webp" srcset="assets/covers/white-collar-320.webp 320w, assets/covers/white-collar-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Белый воротничок</strong>
   <small>2009–2014</small>
@@ -160,7 +161,7 @@
     <button class="hide-cover" aria-label="Скрыть · Белый воротничок"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="the-wire" data-catalog="/the-wire/?season=0" data-title="Прослушка" data-year="2002" data-imdb="9.3" style="--accent:#a69064">
+<article class="cover" data-id="the-wire" data-catalog="/the-wire/?season=0" data-available="false" data-title="Прослушка" data-year="2002" data-imdb="9.3" style="--accent:#a69064">
   <a href="/the-wire/"><img src="assets/covers/the-wire-320.webp" srcset="assets/covers/the-wire-320.webp 320w, assets/covers/the-wire-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Прослушка</strong>
   <small>2002–2008</small>
@@ -170,7 +171,7 @@
     <button class="hide-cover" aria-label="Скрыть · Прослушка"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="slow-horses" data-catalog="/slow-horses/?season=0" data-title="Медленные лошади" data-year="2022" data-imdb="8.4" style="--accent:#969e50">
+<article class="cover" data-id="slow-horses" data-catalog="/slow-horses/?season=0" data-available="true" data-title="Медленные лошади" data-year="2022" data-imdb="8.4" style="--accent:#969e50">
   <a href="/slow-horses/"><img src="assets/covers/slow-horses-320.webp" srcset="assets/covers/slow-horses-320.webp 320w, assets/covers/slow-horses-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Медленные лошади</strong>
   <small>2022</small>
@@ -180,7 +181,7 @@
     <button class="hide-cover" aria-label="Скрыть · Медленные лошади"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="skins" data-catalog="/skins/?season=0" data-title="Молокососы" data-year="2007" data-imdb="8.2" style="--accent:#e3509e">
+<article class="cover" data-id="skins" data-catalog="/skins/?season=0" data-available="false" data-title="Молокососы" data-year="2007" data-imdb="8.2" style="--accent:#e3509e">
   <a href="/skins/"><img src="assets/covers/skins-320.webp" srcset="assets/covers/skins-320.webp 320w, assets/covers/skins-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Молокососы</strong>
   <small>2007–2013</small>
@@ -190,7 +191,7 @@
     <button class="hide-cover" aria-label="Скрыть · Молокососы"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="tokyo-ghoul" data-catalog="/tokyo-ghoul/?season=0" data-title="Токийский гуль" data-year="2014" data-imdb="7.7" style="--accent:#ad55d7">
+<article class="cover" data-id="tokyo-ghoul" data-catalog="/tokyo-ghoul/?season=0" data-available="false" data-title="Токийский гуль" data-year="2014" data-imdb="7.7" style="--accent:#ad55d7">
   <a href="/tokyo-ghoul/"><img src="assets/covers/tokyo-ghoul-320.webp" srcset="assets/covers/tokyo-ghoul-320.webp 320w, assets/covers/tokyo-ghoul-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Токийский гуль</strong>
   <small>2014–2018</small>
@@ -200,7 +201,7 @@
     <button class="hide-cover" aria-label="Скрыть · Токийский гуль"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="twin-peaks" data-catalog="/twin-peaks/?season=0" data-title="Твин Пикс" data-year="1990" data-imdb="8.7" style="--accent:#289460">
+<article class="cover" data-id="twin-peaks" data-catalog="/twin-peaks/?season=0" data-available="true" data-title="Твин Пикс" data-year="1990" data-imdb="8.7" style="--accent:#289460">
   <a href="/twin-peaks/"><img src="assets/covers/twin-peaks-320.webp" srcset="assets/covers/twin-peaks-320.webp 320w, assets/covers/twin-peaks-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Твин Пикс</strong>
   <small>1990–2017</small>
@@ -210,7 +211,7 @@
     <button class="hide-cover" aria-label="Скрыть · Твин Пикс"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="castle" data-catalog="/castle/?season=0" data-title="Касл" data-year="2009" data-imdb="8.1" style="--accent:#bb4534">
+<article class="cover" data-id="castle" data-catalog="/castle/?season=0" data-available="true" data-title="Касл" data-year="2009" data-imdb="8.1" style="--accent:#bb4534">
   <a href="/castle/"><img src="assets/covers/castle-320.webp" srcset="assets/covers/castle-320.webp 320w, assets/covers/castle-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Касл</strong>
   <small>2009–2016</small>
@@ -220,7 +221,7 @@
     <button class="hide-cover" aria-label="Скрыть · Касл"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="prodigal-son" data-catalog="/prodigal-son/?season=0" data-title="Блудный сын" data-year="2019" data-imdb="7.6" style="--accent:#52979f">
+<article class="cover" data-id="prodigal-son" data-catalog="/prodigal-son/?season=0" data-available="true" data-title="Блудный сын" data-year="2019" data-imdb="7.6" style="--accent:#52979f">
   <a href="/prodigal-son/"><img src="assets/covers/prodigal-son-320.webp" srcset="assets/covers/prodigal-son-320.webp 320w, assets/covers/prodigal-son-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Блудный сын</strong>
   <small>2019–2021</small>
@@ -230,7 +231,7 @@
     <button class="hide-cover" aria-label="Скрыть · Блудный сын"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="person-of-interest" data-catalog="/person-of-interest/?season=0" data-title="В поле зрения" data-year="2011" data-imdb="8.5" style="--accent:#d7a338">
+<article class="cover" data-id="person-of-interest" data-catalog="/person-of-interest/?season=0" data-available="true" data-title="В поле зрения" data-year="2011" data-imdb="8.5" style="--accent:#d7a338">
   <a href="/person-of-interest/"><img src="assets/covers/person-of-interest-320.webp" srcset="assets/covers/person-of-interest-320.webp 320w, assets/covers/person-of-interest-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>В поле зрения</strong>
   <small>2011–2016</small>
@@ -240,7 +241,7 @@
     <button class="hide-cover" aria-label="Скрыть · В поле зрения"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div>
 </article>
-<article class="cover" data-id="hellsing" data-catalog="/hellsing/?season=0" data-title="Хеллсинг" data-year="2001" data-imdb="7.7" style="--accent:#be2546">
+<article class="cover" data-id="hellsing" data-catalog="/hellsing/?season=0" data-available="true" data-title="Хеллсинг" data-year="2001" data-imdb="7.7" style="--accent:#be2546">
   <a href="/hellsing/"><img src="assets/covers/hellsing-320.webp" srcset="assets/covers/hellsing-320.webp 320w, assets/covers/hellsing-640.webp 640w" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px" alt="" loading="lazy" decoding="async" width="400" height="600">
   <strong>Хеллсинг</strong>
   <small>2001–2002</small>

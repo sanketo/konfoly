@@ -202,7 +202,13 @@ async function coverImage(show, index) {
     '" sizes="(max-width: 600px) calc((100vw - 44px) / 2), 230px"' : '';
   return `<img src="${escape(src)}"${srcset} alt="" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy" decoding="async"'} width="400" height="600">`;
 }
-const cards = (await Promise.all(shows.map(async (show,index) => `<article class="cover" data-id="${show.id}" data-catalog="${show.catalogPath}" data-title="${escape(show.name)}" data-year="${show.years.slice(0,4)}" data-imdb="${scores.get(show.id).replace(',','.')}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
+// Confirmed by nativePlaylist: at least one episode, not necessarily a complete season.
+// Recheck when changing providers. Twin Peaks has a separate source for season 3.
+const availableShows = new Set([
+  'dexter','new-blood','resurrection','original-sin','grimm','black-bird','lost','mentalist',
+  'sneaky-pete','white-collar','slow-horses','twin-peaks','castle','prodigal-son','person-of-interest','hellsing'
+]);
+const cards = (await Promise.all(shows.map(async (show,index) => `<article class="cover" data-id="${show.id}" data-catalog="${show.catalogPath}" data-available="${availableShows.has(show.id)}" data-title="${escape(show.name)}" data-year="${show.years.slice(0,4)}" data-imdb="${scores.get(show.id).replace(',','.')}" style="--accent:${show.color || (show.id === 'grimm' ? '#4dbabe' : '#d0454c')}">
   <a href="${show.homePath}">${await coverImage(show,index)}
   <strong>${escape(show.name)}</strong>
   <small>${show.years}</small>
@@ -242,13 +248,14 @@ const landing = documentFor(template.slice(0,template.indexOf('<!-- Series data 
   landingSchema, 'assets/konfoly-icon.png', 'Konfoly')
   .replace('data-series="mentalist"','class="landing"')
   .replace(/^<link rel="stylesheet" href="player\.css\?v=\d+">\n/m, '')
-  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=11"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
+  + '<script defer src="library.js?v=1"></script><script defer src="site-pages.js?v=63"></script><script defer src="video-progress.js?v=22"></script><script defer src="select-ui.js?v=17"></script><script defer src="snow.js?v=2"></script><script defer src="landing.js?v=12"></script><script defer src="metrica.js?v=5"></script></head><body>\n'
   + '<a class="skip" href="/#content">К содержанию</a>\n'
   + template.match(/<header[\s\S]*?<\/header>/)[0] + '<div class="landing-navigation">' + catalogNav + catalogResume + '</div>'
   + '<div id="snow-field" class="snow-field" hidden aria-hidden="true"></div><main id="content" tabindex="-1"><section id="landing-catalog"><div class="shelf-heading"><h1 class="page-title">Сериалы</h1>'
   + `<div class="select-field shelf-sort"><label for="sort-mode">Сортировка</label>
     <select id="sort-mode">
       <option value="default">По умолчанию</option>
+      <option value="available">Доступные на Konfoly</option>
       <option value="recent">Недавно просмотренные</option>
       <option value="imdb">По рейтингу IMDb</option>
       <option value="personal">По моей оценке</option>
