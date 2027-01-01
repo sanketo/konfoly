@@ -504,9 +504,22 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 @media(max-width:600px){.covers{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cover strong,.cover small{margin-inline:10px}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
  .cover{transition:transform .28s var(--spring),box-shadow .3s}
- .cover:hover,.cover:focus-visible{transform:translateY(-5px);box-shadow:0 12px 32px color-mix(in srgb,var(--accent) 26%,transparent)}
- .cover::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#fff2,transparent 68%);transform:translateX(-110%);transition:transform .65s}
- .cover:hover::after{transform:translateX(110%)}
+ .landing[data-card-glow=true][data-effects=true] .cover:hover{
+  transform:translateY(-6px);outline:1px solid color-mix(in srgb,var(--accent) 72%,white);outline-offset:-1px;
+  box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 28%,transparent)
+ }
+ /* Keep the tint below the seasonal particles at z-index -1. */
+ .landing body::before{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background-color:transparent;transition:background-color .48s ease;
+  mask-image:radial-gradient(ellipse 85% 85% at 50% 0%,black,transparent)
+ }
+ .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) body::before{
+  background-color:color-mix(in srgb,var(--hover-accent,transparent) 24%,transparent)
+ }
+ .landing[data-card-glow=true][data-effects=true]:has(.covers .cover:hover) .landing-navigation .nav-resume{
+  background-color:color-mix(in srgb,var(--hover-accent,var(--primary)) 54%,white);color:#171419
+ }
 }
 @media(max-width:1050px){
  .hero-ratings .rating-votes{display:none}
@@ -594,7 +607,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
  text-decoration:none;font-size:.88rem;font-weight:650;cursor:pointer;
  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--resume-ink) 8%,transparent);
  animation:catalogue-resume-arrive .42s cubic-bezier(.22,1,.36,1) both;
- transition:transform .23s var(--spring),border-radius .23s var(--spring),filter .2s ease;
+ transition:transform .23s var(--spring),border-radius .23s var(--spring),filter .2s ease,background-color .45s,color .3s;
 }
 .landing .landing-navigation .nav-resume:active{transform:scale(.97);border-radius:var(--r-small)}
 .landing .landing-navigation .nav-resume:focus-visible{outline-offset:3px}

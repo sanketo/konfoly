@@ -81,7 +81,7 @@ test('intent is exact, private to the tab, expiring and consumed once (no URL ti
 test('global settings reuse the same global controls without silently selecting a series',()=>{
   const html=read('index.html');
   assert.match(html,/<section id="settings" class="page" hidden>/);
-  for(const id of ['theme','accent','seasonal','playerStyle','effects','reset-design','spoilers']) assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ['theme','accent','seasonal','playerStyle','effects','cardGlow','reset-design','spoilers']) assert.match(html,new RegExp('id="'+id+'"'));
   assert.doesNotMatch(html,/id="settings-sources"|id="sync-status"/);
   assert.match(read('landing.js'),/legacyRedirect = \/\^#\(watch\|catalog\|settings\|tgWebApp\)/);
   assert.match(read('landing.js'),/if \(!event\.isTrusted \|\| event\.button !== 0/);

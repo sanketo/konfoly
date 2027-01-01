@@ -15,7 +15,7 @@ let volatileAppearance = {};
 function appearance() {
   const saved = {...storedObject('konfoly-appearance-v1'),...volatileAppearance};
   const legacy = storedObject('mentalist-personal-v1');
-  return {theme:saved.theme ?? legacy.theme,newYear:saved.newYear ?? legacy.newYear,spoilers:saved.spoilers ?? legacy.spoilers};
+  return {cardGlow:saved.cardGlow !== false,theme:saved.theme ?? legacy.theme,newYear:saved.newYear ?? legacy.newYear,spoilers:saved.spoilers ?? legacy.spoilers};
 }
 function saveAppearance(values) {
   try {
@@ -38,6 +38,7 @@ function paintLandingSettings() {
   for (const id of ['accent','seasonal','playerStyle']) field(id,design[id]);
   document.getElementById('effects').checked = design.effects;
   document.getElementById('spoilers').checked = saved.spoilers === true;
+  paintCardGlow(saved.cardGlow);
   applyDesign(design);
   applyLandingTheme();
 }
@@ -62,13 +63,31 @@ for (const id of Object.keys(appearanceDefaults)) {
 }
 document.getElementById('reset-design').onclick = () => {
   design = {...appearanceDefaults};
-  saveAppearance({theme:'auto',newYear:false});
+  saveAppearance({theme:'auto',newYear:false,cardGlow:true});
   saveDesign();
 };
 systemTheme.addEventListener('change',applyLandingTheme);
 applyLandingTheme();
 
 const covers = [...document.querySelectorAll('.cover')];
+const glowSwitch = document.getElementById('cardGlow');
+const root = document.documentElement;
+function paintCardGlow(enabled) {
+  glowSwitch.checked = enabled;
+  root.dataset.cardGlow = String(enabled);
+}
+glowSwitch.onchange = () => {
+  saveAppearance({cardGlow:glowSwitch.checked});
+  paintCardGlow(glowSwitch.checked);
+};
+paintCardGlow(appearance().cardGlow);
+for (const card of covers) {
+  card.onpointerenter = event => {
+    if (event.pointerType !== 'touch' && glowSwitch.checked) {
+      root.style.setProperty('--hover-accent',card.style.getPropertyValue('--accent'));
+    }
+  };
+}
 const restore = document.getElementById('restore');
 const resumeLink = document.getElementById('landing-resume');
 const shelfKey = 'konfoly-shelf-v1';
