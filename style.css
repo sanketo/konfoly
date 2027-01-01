@@ -510,21 +510,12 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .cover{
  display:flex;flex-direction:column;position:relative;overflow:hidden;border-radius:20px;
  text-decoration:none;color:var(--text);container-type:inline-size;isolation:isolate;
- --cover-base:#15161e;
- --cover-tone:color-mix(in srgb,var(--accent) 30%,#0a0e17)
-}
-[data-theme=light] .cover{
- --cover-base:#f7f6fa;
- --cover-tone:color-mix(in srgb,var(--accent) 26%,white)
-}
-@supports(color:hsl(from red h 55% 21%)){
- .cover{--cover-tone:hsl(from var(--accent) h 56% 21%)}
- [data-theme=light] .cover{--cover-tone:hsl(from var(--accent) h 60% 88%)}
+ --cover-tone:color-mix(in srgb,var(--accent) 30%,var(--container))
 }
 /* The 2:3 poster ends at 1.5 times the card width. */
 .cover::before{
  content:"";position:absolute;inset:150cqi 0 0;z-index:-1;pointer-events:none;
- background:linear-gradient(to bottom,var(--cover-tone),var(--cover-base))
+ background:linear-gradient(to bottom,var(--cover-tone),var(--container))
 }
 .cover img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;object-position:center top}
 .cover strong{margin:14px 14px 6px;line-height:1.25}
