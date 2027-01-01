@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const series = allShows.find(show => show.id === document.documentElement.dataset.series);
-try { localStorage.setItem('konfoly-last-series',series.id); } catch {}
+try {
+  localStorage.setItem('konfoly-last-series',series.id);
+  localStorage.setItem(series.id+'-opened-v1',JSON.stringify({time:Date.now()}));
+} catch {}
 const providers = providersFor(series.id);
 const progressKey = series.id + '-progress-v1';
 const catalog = createCatalog(episodeCatalog, episodeTitlesRu, importanceCatalog, series);

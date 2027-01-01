@@ -106,11 +106,39 @@ resumeLink.onclick = event => {
   if (!resume) { event.preventDefault(); return; }
   rememberCatalogueResume(resume.record);
 };
+const sortField = document.getElementById('sort-mode');
+const sortKey = 'konfoly-sort-v1';
+function loadSort() {
+  let mode;
+  try { mode = localStorage.getItem(sortKey); } catch {}
+  field('sort-mode',Array.from(sortField.options || []).some(option => option.value === mode) ? mode : 'default');
+}
+loadSort();
+sortField.onchange = () => {
+  try { localStorage.setItem(sortKey,sortField.value); } catch {}
+  rearrangeShelf();
+};
+function sortValue({id,title,year,imdb}) {
+  switch (sortField.value) {
+    case 'recent': return Math.max(Number(storedObject(id+'-progress-v1').last?.updatedAt) || 0,
+      Number(storedObject(id+'-opened-v1').time) || 0);
+    case 'personal': return Number(storedObject(id+'-ratings-v1').series) || 0;
+    case 'imdb': return Number(imdb) || 0;
+    case 'year': return Number(year) || 0;
+    case 'title': return title;
+    default: return 0;
+  }
+}
 function refreshShelf() {
+  const ordered = covers.map(card => ({
+    card, favorite:!!shelf[card.dataset.id]?.favorite, value:sortValue(card.dataset)
+  }));
+  ordered.sort((a,b) => Number(b.favorite)-Number(a.favorite) ||
+    (sortField.value === 'title' ? a.value.localeCompare(b.value,'ru') : b.value-a.value));
+  ordered.forEach(({card},index) => { card.style.order = String(index); });
   for (const card of covers) {
     const state = shelf[card.dataset.id];
     card.hidden = !!state?.hidden;
-    card.style.order = state?.favorite ? '-1' : '0';
     card.querySelector('.star').setAttribute('aria-pressed',String(!!state?.favorite));
   }
   restore.hidden = !covers.some(card => card.hidden);
@@ -271,13 +299,17 @@ for (const link of landingViews) link.onclick = event => {
 window.addEventListener('popstate',() => routeLanding(true));
 window.addEventListener('pageshow',() => {
   shelf = storedObject(shelfKey);
+  loadSort();
   design = readDesign(appearance().newYear === true);
   refreshShelf();
   paintLandingSettings();
   routeLanding(false,false);
 });
 window.addEventListener('storage',event => {
-  if (event.key === null || event.key === shelfKey) {
+  if (event.key === null || event.key === sortKey) loadSort();
+  if (event.key === null || event.key === shelfKey || event.key === sortKey ||
+      (sortField.value === 'recent' && /-(progress|opened)-v1$/.test(event.key)) ||
+      (sortField.value === 'personal' && event.key.endsWith('-ratings-v1'))) {
     shelf = storedObject(shelfKey);
     refreshShelf();
   } else if (/(?:-progress-v1|-history-v2)$/.test(event.key)) refreshResume();

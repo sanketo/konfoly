@@ -100,7 +100,7 @@ test('homepage has a single website identity and catalogue markup matching visib
   assert.equal(home.match(/<title>Konfoly — каталог сериалов<\/title>/g)?.length,1);
   assert.ok(meta(home,'description')?.startsWith('Konfoly — каталог сериалов'));
   assert.ok(!home.split('</head>')[1].includes(meta(home,'description')));
-  assert.match(home,/<h1 class="page-title">Сериалы<\/h1><div class="covers">/);
+  assert.match(home,/<h1 class="page-title">Сериалы<\/h1>[\s\S]*?<select id="sort-mode">[\s\S]*?<div class="covers">/);
   assert.match(home,/<small>2006–2013<\/small>\s+<small>8 сезонов · 96 серий<\/small>/);
   assert.match(home,/<a class="skip" href="\/#content">К содержанию<\/a>/);
   assert.match(home,/<main id="content" tabindex="-1">/);
@@ -189,7 +189,7 @@ test('home avoids player stylesheet while all show routes preserve stylesheet ca
   assert.doesNotMatch(read('style.css'),/@import[^;]*player\.css/);
   for (const url of urls) {
     const styles = [...doc(url).matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(m=>m[1]);
-    assert.deepEqual(styles,url === origin+'/' ? ['style.css?v=87'] : ['player.css?v=27','style.css?v=87'],url);
+    assert.deepEqual(styles,url === origin+'/' ? ['style.css?v=88'] : ['player.css?v=27','style.css?v=88'],url);
   }
   assert.doesNotMatch(doc(origin+'/'),/class="[^"]*\b(?:cinema-[\w-]+|sr-only)\b/);
 });
