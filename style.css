@@ -684,7 +684,7 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .shelf-sort summary{min-height:44px;gap:9px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--text) 10%,transparent);border-radius:var(--r-pill);background:color-mix(in srgb,var(--container) 80%,transparent);font-size:.9rem;font-weight:600}
 .shelf-sort summary::before{content:"";width:18px;height:16px;flex:none;background:linear-gradient(currentColor 0 0) top left/100% 2px,linear-gradient(currentColor 0 0) center left/72% 2px,linear-gradient(currentColor 0 0) bottom left/42% 2px;background-repeat:no-repeat;color:var(--muted)}
 .shelf-sort summary svg{width:16px}
-.shelf-sort .select-options{position:absolute;right:0;top:100%;margin-top:8px;width:min(264px,88vw);max-height:55dvh;overflow:auto;padding:6px;border-radius:18px;background:color-mix(in srgb,var(--container) 94%,transparent);backdrop-filter:blur(20px);border-color:color-mix(in srgb,var(--text) 12%,transparent);box-shadow:0 12px 36px #0003}
+.shelf-sort .select-options{position:absolute;right:0;top:100%;margin-top:8px;width:min(264px,88vw);max-height:55dvh;overflow:auto;padding:6px;border-radius:18px;background:var(--container);border-color:color-mix(in srgb,var(--text) 12%,transparent);box-shadow:0 12px 36px #0003}
 .shelf-sort .select-options button{border-radius:12px;font-size:.9rem}
 @media(max-width:540px){
  .shelf-sort summary span{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
@@ -692,23 +692,14 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 }
 
 @media(prefers-reduced-motion:no-preference){
- .shelf-sort :is(summary,.select-options,button[aria-pressed=true]){
-  transition:var(--tint-motion),border-color .6s ease
- }
- /* Keep the last poster tint while the pointer moves into the sorting menu. */
- .landing[data-effects=true]:is([data-centered],:has(.cover:hover,.shelf-sort:hover,.shelf-sort details[open])) .shelf-sort{
-  --sort-tint:var(--hover-accent,var(--container));
-  --sort-edge:color-mix(in srgb,var(--sort-tint) 32%,color-mix(in srgb,var(--text) 10%,transparent))
- }
- .shelf-sort summary{
-  background-color:color-mix(in srgb,var(--sort-tint,transparent) 25%,color-mix(in srgb,var(--container) 80%,transparent));
-  border-color:var(--sort-edge,color-mix(in srgb,var(--text) 10%,transparent));
+ .shelf-sort details:not([open]) summary{
+  transition:var(--tint-motion),border-color .6s ease;
   backdrop-filter:blur(16px)
  }
- .shelf-sort .select-options{
-  background-color:color-mix(in srgb,var(--sort-tint,var(--container)) 13%,color-mix(in srgb,var(--container) 94%,transparent))
- }
- .shelf-sort .select-options button[aria-pressed=true]{
-  background-color:color-mix(in srgb,var(--sort-tint,var(--tonal)) 32%,var(--tonal))
+ .landing[data-effects=true]:is([data-centered],:has(.cover:hover,.shelf-sort:hover)) .shelf-sort details:not([open]) summary{
+  background-color:color-mix(in srgb,var(--hover-accent,var(--container)) 25%,color-mix(in srgb,var(--container) 80%,transparent));
+  border-color:color-mix(in srgb,var(--hover-accent,var(--container)) 32%,color-mix(in srgb,var(--text) 10%,transparent))
  }
 }
+.shelf-sort details[open] summary{background:var(--tonal);color:var(--on-tonal);border-color:var(--primary)}
+.shelf-sort details[open] summary svg,.shelf-sort details[open] summary::before{color:inherit}
