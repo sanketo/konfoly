@@ -706,6 +706,13 @@ a.rating-chip:hover{background:var(--tonal);color:var(--on-tonal)}
 .landing .navigation:has([data-landing-view="settings"][aria-current]){--nav-index:1}
 
 @media(prefers-reduced-motion:no-preference){
+ .shelf-sort details:not([open]) summary:not(:hover,:focus-visible){
+  transition:var(--tint-motion),border-color .6s ease
+ }
+ .landing[data-effects=true]:is([data-centered],:has(.covers .cover:hover)) .shelf-sort details:not([open]) summary:not(:hover,:focus-visible){
+  background-color:color-mix(in srgb,var(--hover-accent,var(--container)) 25%,var(--container));
+  border-color:color-mix(in srgb,var(--hover-accent,var(--container)) 32%,color-mix(in srgb,var(--text) 10%,transparent))
+ }
  .landing .landing-navigation .navigation{transition:var(--tint-motion)}
  .landing .landing-navigation .navigation::before{
   transition:transform .4s cubic-bezier(.22,.9,.35,1),var(--tint-motion)
