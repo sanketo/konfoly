@@ -226,3 +226,21 @@ test('availability ranks connected shows before missing sources while keeping fa
   sort.onchange();
   assert.deepEqual(cards.map(card=>card.style.order),['0','2','1','3']);
 });
+
+test('catalogue displays only the personal series score and refreshes it on return',()=>{
+  const f = fixture();
+  const badge = f.context.document.getElementById('score-fixture');
+  const card = f.context.document.querySelectorAll('.cover')[0];
+  const query = card.querySelector.bind(card);
+  card.querySelector = selector => selector === '.my-score' ? badge : query(selector);
+  let score = 8;
+  f.context.localStorage.getItem = key => key === 'mentalist-ratings-v1'
+    ? JSON.stringify({series:score,'1:1':9}) : null;
+  f.boot();
+  assert.equal(badge.textContent,'Моя 8/10');
+  assert.equal(badge.hidden,false);
+  score = undefined;
+  f.show();
+  assert.equal(badge.hidden,true);
+  assert.equal(badge.textContent,'');
+});

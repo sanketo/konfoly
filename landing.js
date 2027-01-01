@@ -140,6 +140,11 @@ function refreshShelf() {
   ordered.forEach(({card},index) => { card.style.order = String(index); });
   for (const card of covers) {
     const state = shelf[card.dataset.id];
+    const score = storedObject(card.dataset.id+'-ratings-v1').series;
+    const badge = card.querySelector('.my-score');
+    badge.hidden = !(Number.isInteger(score) && score >= 1 && score <= 10);
+    badge.textContent = badge.hidden ? '' : 'Моя ' + score + '/10';
+    badge.setAttribute('aria-label',badge.hidden ? '' : 'Моя оценка: ' + score + ' из 10');
     card.hidden = !!state?.hidden;
     card.querySelector('.star').setAttribute('aria-pressed',String(!!state?.favorite));
   }
@@ -311,7 +316,7 @@ window.addEventListener('storage',event => {
   if (event.key === null || event.key === sortKey) loadSort();
   if (event.key === null || event.key === shelfKey || event.key === sortKey ||
       (sortField.value === 'recent' && /-(progress|opened)-v1$/.test(event.key)) ||
-      (sortField.value === 'personal' && event.key.endsWith('-ratings-v1'))) {
+      event.key.endsWith('-ratings-v1')) {
     shelf = storedObject(shelfKey);
     refreshShelf();
   } else if (/(?:-progress-v1|-history-v2)$/.test(event.key)) refreshResume();
